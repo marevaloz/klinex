@@ -1,0 +1,285 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ pet.name }} - Detalles de la Mascota{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-paw"></i>
+                        Detalles de la Mascota: {{ pet.name }}
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Información detallada de {{ pet.name }}.
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'clients_pets:pet_edit' pet.pk %}" class="btn btn-warning">
+                        <i class="bi bi-pencil"></i>
+                        Editar Mascota
+                    </a>
+                    <a href="{% url 'clients_pets:pet_delete' pet.pk %}" class="btn btn-danger">
+                        <i class="bi bi-trash"></i>
+                        Eliminar Mascota
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Información General</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            {% if pet.profile_picture %}
+                                <img src="{{ pet.profile_picture.url }}" class="img-fluid rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="Foto de {{ pet.name }}">
+                            {% else %}
+                                <img src="{% static 'img/default_pet.png' %}" class="img-fluid rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="Foto por defecto">
+                            {% endif %}
+                            <h5>{{ pet.name }}</h5>
+                            <p class="text-muted">{{ pet.get_species_display }} - {{ pet.breed|default:"N/A" }}</p>
+                        </div>
+                        <div class="col-md-8">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item">
+                                    <strong>Sexo:</strong> {{ pet.get_gender_display }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Fecha de Nacimiento:</strong> {% if pet.date_of_birth %}{{ pet.date_of_birth|date:"d/m/Y" }}{% else %}N/A{% endif %}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Edad:</strong>
+                                    {% if pet.date_of_birth %}
+                                        {{ pet.age }}
+                                    {% elif pet.approx_age_years and pet.approx_age_months %}
+                                        {{ pet.approx_age_years }} años, {{ pet.approx_age_months }} meses
+                                    {% elif pet.approx_age_years %}
+                                        {{ pet.approx_age_years }} años
+                                    {% elif pet.approx_age_months %}
+                                        {{ pet.approx_age_months }} meses
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Color:</strong> {{ pet.color|default:"N/A" }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Señales Distintivas:</strong> {{ pet.distinctive_marks|default:"N/A" }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Número de Chip:</strong> {{ pet.chip_number|default:"N/A" }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Código Nacional:</strong> {{ pet.national_code|default:"N/A" }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Esterilizado/Castrado:</strong> {% if pet.is_sterilized %}Sí{% else %}No{% endif %}
+                                    {% if pet.is_sterilized and pet.sterilization_date %}({{ pet.sterilization_date|date:"d/m/Y" }}){% endif %}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Activo:</strong> {% if pet.is_active %}Sí{% else %}No{% endif %}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Dueños Asociados</h6>
+                </div>
+                <div class="card-body">
+                    {% if owners %}
+                        <ul class="list-group">
+                            {% for owner in owners %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <a href="{% url 'clients_pets:owner_detail' owner.pk %}">
+                                            {{ owner.get_full_name }} ({{ owner.rut_passport }})
+                                        </a>
+                                        {% if owner == primary_owner %}
+                                            <span class="badge bg-primary ms-2">Principal</span>
+                                        {% endif %}
+                                    </div>
+                                    <div>
+                                        <a href="{% url 'clients_pets:pet_remove_owner' pet.pk owner.pk %}" class="btn btn-sm btn-danger" onclick="return confirm('¿Estás seguro de que quieres remover a {{ owner.get_full_name }} como dueño de {{ pet.name }}?');">
+                                            <i class="bi bi-person-dash"></i> Remover
+                                        </a>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>No hay dueños asociados a esta mascota.</p>
+                    {% endif %}
+                    <a href="{% url 'clients_pets:pet_add_owner' pet.pk %}" class="btn btn-sm btn-success mt-3">
+                        <i class="bi bi-person-plus"></i> Agregar Dueño
+                    </a>
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Historial Médico</h6>
+                </div>
+                <div class="card-body">
+                    {% if medical_history %}
+                        <ul class="list-group list-group-flush">
+                            <li class="list-group-item">
+                                <strong>Alergias:</strong> {{ medical_history.allergies|default:"N/A" }}
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Condiciones Crónicas:</strong> {{ medical_history.chronic_conditions|default:"N/A" }}
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Medicamentos Actuales:</strong> {{ medical_history.current_medications|default:"N/A" }}
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Estado de Vacunación:</strong> {{ medical_history.vaccination_status|default:"N/A" }}
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Historial Quirúrgico:</strong> {{ medical_history.surgical_history|default:"N/A" }}
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Notas de Comportamiento:</strong> {{ medical_history.behavioral_notes|default:"N/A" }}
+                            </li>
+                            <li class="list-group-item">
+                                <strong>Restricciones Dietéticas:</strong> {{ medical_history.diet_restrictions|default:"N/A" }}
+                            </li>
+                        </ul>
+                    {% else %}
+                        <p>No hay historial médico registrado para esta mascota.</p>
+                    {% endif %}
+                    <a href="{% url 'clinical_records:medical_history_edit' pet.pk %}" class="btn btn-sm btn-info mt-3">
+                        <i class="bi bi-journal-medical"></i> Editar Historial Médico
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Últimas Atenciones</h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_attentions %}
+                        <ul class="list-group">
+                            {% for attention in recent_attentions %}
+                                <li class="list-group-item">
+                                    <strong>{{ attention.get_attention_type_display }}</strong> - {{ attention.date_time|date:"d/m/Y H:i" }}
+                                    <br>
+                                    <small class="text-muted">Veterinario: {{ attention.veterinarian.get_full_name }}</small>
+                                    <br>
+                                    <a href="{% url 'clinical_records:attention_detail' attention.pk %}" class="btn btn-sm btn-outline-primary mt-2">Ver Detalle</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <a href="{% url 'clinical_records:attentions_list' %}?pet={{ pet.pk }}" class="btn btn-sm btn-secondary mt-3">
+                            <i class="bi bi-list-ul"></i> Ver Todas las Atenciones
+                        </a>
+                    {% else %}
+                        <p>No hay atenciones recientes para esta mascota.</p>
+                        <a href="{% url 'clinical_records:attention_create_for_pet' pet.pk %}" class="btn btn-sm btn-primary mt-3">
+                            <i class="bi bi-plus-circle"></i> Registrar Nueva Atención
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Recetas Médicas -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recetas Médicas</h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_prescriptions %}
+                        <ul class="list-group list-group-flush">
+                            {% for prescription in recent_prescriptions %}
+                                <li class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <strong>Receta {{ prescription.prescription_number }}</strong>
+                                            <br>
+                                            <small class="text-muted">
+                                                {{ prescription.prescription_date|date:"d/m/Y H:i" }} - 
+                                                Dr. {{ prescription.prescribed_by.get_full_name }}
+                                            </small>
+                                            <br>
+                                            <span class="badge bg-{{ prescription.status|lower }} mt-1">
+                                                {{ prescription.get_status_display }}
+                                            </span>
+                                            {% if prescription.is_expired %}
+                                                <span class="badge bg-danger mt-1">Vencida</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'clinical_records:prescription_detail' prescription.pk %}" 
+                                               class="btn btn-sm btn-outline-primary" 
+                                               title="Ver Detalle">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="{% url 'clinical_records:prescription_print' prescription.pk %}" 
+                                               class="btn btn-sm btn-outline-success" 
+                                               title="Imprimir" 
+                                               target="_blank">
+                                                <i class="bi bi-printer"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2">
+                                        <small class="text-muted">
+                                            Medicamentos: 
+                                            {% for item in prescription.prescription_items.all|slice:":2" %}
+                                                {{ item.medication_name }}{% if not forloop.last %}, {% endif %}
+                                            {% endfor %}
+                                            {% if prescription.prescription_items.count > 2 %}
+                                                y {{ prescription.prescription_items.count|add:"-2" }} más
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <a href="{% url 'clinical_records:prescription_list' %}?search_field=pet_name&search_value={{ pet.name }}" 
+                           class="btn btn-sm btn-secondary mt-3">
+                            <i class="bi bi-prescription2"></i> Ver Todas las Recetas
+                        </a>
+                    {% else %}
+                        <div class="alert alert-info" role="alert">
+                            <i class="bi bi-info-circle"></i>
+                            No hay recetas médicas registradas para {{ pet.name }}.
+                        </div>
+                        {% if recent_attentions %}
+                            <a href="{% url 'clinical_records:prescription_list' %}" 
+                               class="btn btn-sm btn-primary mt-3">
+                                <i class="bi bi-plus-circle"></i> Ver Todas las Recetas
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Script para manejar la eliminación de dueños (opcional, si se usa AJAX)
+</script>
+{% endblock %}
+

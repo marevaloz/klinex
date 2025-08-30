@@ -1,0 +1,133 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Detalle del Dueño - {{ owner.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-person"></i>
+                        Detalle del Dueño: {{ owner.get_full_name }}
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Información completa del dueño y sus mascotas.
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'clients_pets:owner_edit' owner.pk %}" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i>
+                        Editar Dueño
+                    </a>
+                    <a href="{% url 'clients_pets:owner_delete' owner.pk %}" class="btn btn-danger" onclick="return confirm('¿Estás seguro de que deseas eliminar a este dueño? Esta acción no se puede deshacer.');">
+                        <i class="bi bi-trash"></i>
+                        Eliminar Dueño
+                    </a>
+                    <a href="{% url 'clients_pets:owners_list' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i>
+                        Volver al Listado
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Datos Personales</h6>
+                </div>
+                <div class="card-body">
+                    <p><strong>RUT/Pasaporte:</strong> {{ owner.rut_passport }}</p>
+                    <p><strong>Nombre Completo:</strong> {{ owner.get_full_name }}</p>
+                    <p><strong>Email:</strong> {{ owner.email }}</p>
+                    <p><strong>Teléfono Principal:</strong> {{ owner.phone_number }}</p>
+                    <p><strong>Teléfono Adicional:</strong> {{ owner.alt_phone_number|default:"N/A" }}</p>
+                    <p><strong>Dirección:</strong> {{ owner.address }}</p>
+                    <p><strong>Comuna:</strong> {{ owner.commune }}</p>
+                    <p><strong>Contacto de Emergencia:</strong> {{ owner.emergency_contact_name|default:"N/A" }}</p>
+                    <p><strong>Teléfono de Emergencia:</strong> {{ owner.emergency_contact_phone|default:"N/A" }}</p>
+                    <p><strong>Notas:</strong> {{ owner.notes|default:"Sin notas" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Mascotas Asociadas</h6>
+                </div>
+                <div class="card-body">
+                    {% if owner.pets.all %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                                <thead>
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Especie</th>
+                                        <th>Raza</th>
+                                        <th>Edad</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for pet in owner.pets.all %}
+                                        <tr>
+                                            <td>{{ pet.name }}</td>
+                                            <td>{{ pet.species }}</td>
+                                            <td>{{ pet.breed }}</td>
+                                            <td>{{ pet.get_age_display }}</td>
+                                            <td>
+                                                <a href="{% url 'clients_pets:pet_detail' pet.pk %}" class="btn btn-info btn-sm">
+                                                    <i class="bi bi-eye"></i> Ver
+                                                </a>
+                                                <a href="{% url 'clients_pets:pet_edit' pet.pk %}" class="btn btn-warning btn-sm">
+                                                    <i class="bi bi-pencil"></i> Editar
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">Este dueño no tiene mascotas asociadas.</p>
+                    {% endif %}
+                    <a href="{% url 'clients_pets:pet_create' %}?owner_id={{ owner.pk }}" class="btn btn-success mt-3">
+                        <i class="bi bi-plus-circle"></i>
+                        Añadir Nueva Mascota
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Campos Dinámicos -->
+    {% if owner.get_dynamic_fields %}
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Campos Adicionales</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for field_name, field_value in owner.get_dynamic_fields.items %}
+                            <div class="col-md-6">
+                                <p><strong>{{ field_name }}:</strong> {{ field_value }}</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+

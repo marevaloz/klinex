@@ -1,0 +1,405 @@
+{% load daily_care_extras %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha de Evolución Intrahospitalaria - {{ patient.name }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1cm;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            line-height: 1.2;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .header h2 {
+            margin: 5px 0 0 0;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .patient-info {
+            display: table;
+            width: 100%;
+            margin-bottom: 15px;
+            border: 1px solid #333;
+        }
+        
+        .patient-row {
+            display: table-row;
+        }
+        
+        .patient-cell {
+            display: table-cell;
+            padding: 5px;
+            border-right: 1px solid #333;
+            vertical-align: top;
+        }
+        
+        .patient-cell:last-child {
+            border-right: none;
+        }
+        
+        .patient-label {
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+        
+        .evolution-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8px;
+        }
+        
+        .evolution-table th,
+        .evolution-table td {
+            border: 1px solid #333;
+            padding: 2px;
+            text-align: center;
+            vertical-align: middle;
+            height: 20px;
+        }
+        
+        .evolution-table th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+        
+        .category-header {
+            background-color: #e0e0e0;
+            font-weight: bold;
+            text-align: left;
+            padding-left: 5px;
+        }
+        
+        .subcategory {
+            text-align: left;
+            padding-left: 10px;
+            font-size: 7px;
+        }
+        
+        .hour-cell {
+            width: 3.5%;
+            font-size: 7px;
+        }
+        
+        .category-cell {
+            width: 15%;
+        }
+        
+        .event-cell {
+            font-size: 6px;
+            padding: 1px;
+        }
+        
+        .drug-event {
+            background-color: #e8f5e8;
+        }
+        
+        .parameter-event {
+            background-color: #f0e8ff;
+        }
+        
+        .note-event {
+            background-color: #fff8e1;
+        }
+        
+        .footer {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 8px;
+            color: #666;
+            border-top: 1px solid #333;
+            padding-top: 5px;
+        }
+        
+        .signatures {
+            margin-top: 20px;
+            display: table;
+            width: 100%;
+        }
+        
+        .signature-cell {
+            display: table-cell;
+            width: 50%;
+            text-align: center;
+            padding: 10px;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #333;
+            margin-top: 30px;
+            padding-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>FICHA DE EVOLUCIÓN INTRAHOSPITALARIA</h1>
+        <h2>{{ attention.clinic.name }}</h2>
+        <p>Fecha: {{ selected_date|date:"d/m/Y" }} | Generado: {{ generated_at|date:"d/m/Y H:i" }}</p>
+    </div>
+    
+    <div class="patient-info">
+        <div class="patient-row">
+            <div class="patient-cell">
+                <div class="patient-label">Paciente:</div>
+                <div>{{ patient.name }}</div>
+            </div>
+            <div class="patient-cell">
+                <div class="patient-label">Especie:</div>
+                <div>{{ patient.species }}</div>
+            </div>
+            <div class="patient-cell">
+                <div class="patient-label">Raza:</div>
+                <div>{{ patient.breed|default:"No especificada" }}</div>
+            </div>
+            <div class="patient-cell">
+                <div class="patient-label">Edad:</div>
+                <div>{{ patient.age|default:"No especificada" }}</div>
+            </div>
+        </div>
+        <div class="patient-row">
+            <div class="patient-cell">
+                <div class="patient-label">Peso:</div>
+                <div>{{ patient.weight|default:"No registrado" }} kg</div>
+            </div>
+            <div class="patient-cell">
+                <div class="patient-label">Tutor:</div>
+                <div>{{ patient.get_primary_owner.name|default:"No registrado" }}</div>
+            </div>
+            <div class="patient-cell">
+                <div class="patient-label">Veterinario:</div>
+                <div>{{ attention.veterinarian.user.get_full_name }}</div>
+            </div>
+            <div class="patient-cell">
+                <div class="patient-label">Técnico:</div>
+                <div>{{ attention.technician.user.get_full_name }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <table class="evolution-table">
+        <thead>
+            <tr>
+                <th class="category-cell">Categoría</th>
+                {% for hour in hours %}
+                <th class="hour-cell">{{ hour|stringformat:"02d" }}:00</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Fármacos/Procedimientos -->
+            <tr>
+                <td class="category-header">Fármacos/Procedimientos</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_drugs:hour %}
+                        <div class="drug-event">{{ event.drug_procedure_name|default:event.notes }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">Dosis</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_drugs:hour %}
+                        <div>{{ event.dose|default:"" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">ML</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_drugs:hour %}
+                        <div>{{ event.ml|default:"" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">Vía</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_drugs:hour %}
+                        <div>{{ event.via|default:"" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">Ritmo</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_drugs:hour %}
+                        <div>{{ event.rhythm|default:"" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">Días</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_drugs:hour %}
+                        <div>{{ event.days|default:"" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            
+            <!-- Parámetros -->
+            <tr>
+                <td class="category-header">Parámetros</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_parameters:hour %}
+                        <div class="parameter-event">{{ event.parameter_name }}: {{ event.value }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">FC (Frecuencia Cardíaca)</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_parameters:hour %}
+                        {% if "FC" in event.parameter_name or "Frecuencia Cardíaca" in event.parameter_name %}
+                            <div>{{ event.value }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">FR (Frecuencia Respiratoria)</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_parameters:hour %}
+                        {% if "FR" in event.parameter_name or "Frecuencia Respiratoria" in event.parameter_name %}
+                            <div>{{ event.value }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">PC (Peso Corporal)</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_parameters:hour %}
+                        {% if "PC" in event.parameter_name or "Peso" in event.parameter_name %}
+                            <div>{{ event.value }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">PAS (Presión Arterial Sistólica)</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_parameters:hour %}
+                        {% if "PAS" in event.parameter_name or "Presión Arterial Sistólica" in event.parameter_name %}
+                            <div>{{ event.value }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">PAD (Presión Arterial Diastólica)</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_parameters:hour %}
+                        {% if "PAD" in event.parameter_name or "Presión Arterial Diastólica" in event.parameter_name %}
+                            <div>{{ event.value }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">Glasgow</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_parameters:hour %}
+                        {% if "Glasgow" in event.parameter_name %}
+                            <div>{{ event.value }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            
+            <!-- Notas Importantes -->
+            <tr>
+                <td class="category-header">Notas Importantes</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_notes:hour %}
+                        <div class="note-event">{{ event.notes|truncatechars:30 }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="subcategory">Observaciones Clínicas</td>
+                {% for hour in hours %}
+                <td class="event-cell">
+                    {% for event in events_by_hour|get_notes:hour %}
+                        {% if "Observación" in event.notes or event.event_type == 'N' %}
+                            <div>{{ event.notes|truncatechars:30 }}</div>
+                        {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+        </tbody>
+    </table>
+    
+    <div class="signatures">
+        <div class="signature-cell">
+            <div class="signature-line">
+                <strong>Veterinario Responsable</strong><br>
+                {{ attention.veterinarian.user.get_full_name }}
+            </div>
+        </div>
+        <div class="signature-cell">
+            <div class="signature-line">
+                <strong>Técnico Responsable</strong><br>
+                {{ attention.technician.user.get_full_name }}
+            </div>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>Ficha de Evolución Intrahospitalaria - {{ attention.clinic.name }}</p>
+        <p>Generado el {{ generated_at|date:"d/m/Y" }} a las {{ generated_at|date:"H:i" }} hrs</p>
+    </div>
+</body>
+</html>
+

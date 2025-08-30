@@ -1,0 +1,744 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .veterinarians-header {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+        border-radius: 15px 15px 0 0;
+    }
+    
+    .vet-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        border-left: 4px solid #007bff;
+    }
+    
+    .vet-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    
+    .vet-card.active {
+        border-left-color: #28a745;
+    }
+    
+    .vet-card.inactive {
+        border-left-color: #dc3545;
+        opacity: 0.7;
+    }
+    
+    .vet-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5em;
+        font-weight: bold;
+    }
+    
+    .role-badge {
+        font-size: 0.8em;
+        padding: 4px 8px;
+    }
+    
+    .stats-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .add-vet-card {
+        background: white;
+        border: 2px dashed #007bff;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        min-height: 200px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+    }
+    
+    .add-vet-card:hover {
+        border-color: #0056b3;
+        background: #f8f9fa;
+    }
+    
+    .specialties-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    
+    .specialty-tag {
+        background: #e9ecef;
+        color: #495057;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.8em;
+    }
+    
+    .workload-bar {
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .workload-fill {
+        height: 100%;
+        transition: width 0.3s ease;
+    }
+    
+    .workload-fill.low {
+        background: #28a745;
+    }
+    
+    .workload-fill.medium {
+        background: #ffc107;
+    }
+    
+    .workload-fill.high {
+        background: #fd7e14;
+    }
+    
+    .workload-fill.critical {
+        background: #dc3545;
+    }
+    
+    .schedule-preview {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 10px;
+        margin-top: 10px;
+    }
+    
+    .schedule-day {
+        display: inline-block;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #e9ecef;
+        color: #6c757d;
+        text-align: center;
+        line-height: 30px;
+        font-size: 0.8em;
+        margin-right: 5px;
+    }
+    
+    .schedule-day.working {
+        background: #28a745;
+        color: white;
+    }
+    
+    .performance-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+    
+    .performance-indicator.excellent {
+        background: #28a745;
+    }
+    
+    .performance-indicator.good {
+        background: #17a2b8;
+    }
+    
+    .performance-indicator.average {
+        background: #ffc107;
+    }
+    
+    .performance-indicator.poor {
+        background: #dc3545;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="veterinarians-header p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-0">
+                            <i class="bi bi-people me-2"></i>Gestión de Veterinarios
+                        </h1>
+                        <p class="mb-0 opacity-75">
+                            Administración del equipo médico y asignación de roles
+                        </p>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline-light me-2" data-bs-toggle="modal" data-bs-target="#addVetModal">
+                            <i class="bi bi-person-plus me-2"></i>Agregar Veterinario
+                        </button>
+                        <a href="{% url 'daily_care:dashboard' %}" class="btn btn-outline-light">
+                            <i class="bi bi-house me-2"></i>Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas generales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Total Veterinarios</h6>
+                        <h3 class="mb-0 text-primary">{{ stats.total_vets }}</h3>
+                    </div>
+                    <i class="bi bi-people-fill text-primary display-6"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Activos</h6>
+                        <h3 class="mb-0 text-success">{{ stats.active_vets }}</h3>
+                    </div>
+                    <i class="bi bi-person-check-fill text-success display-6"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Especialidades</h6>
+                        <h3 class="mb-0 text-info">{{ stats.specialties_count }}</h3>
+                    </div>
+                    <i class="bi bi-award-fill text-info display-6"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">Carga Promedio</h6>
+                        <h3 class="mb-0 text-warning">{{ stats.avg_workload|floatformat:0 }}%</h3>
+                    </div>
+                    <i class="bi bi-graph-up text-warning display-6"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="stats-card p-3">
+                <form method="get" id="filterForm">
+                    <div class="row align-items-end">
+                        <div class="col-md-3">
+                            <label for="role_filter" class="form-label">Rol</label>
+                            <select name="role" id="role_filter" class="form-select">
+                                <option value="">Todos los roles</option>
+                                <option value="veterinarian" {% if filters.role == 'veterinarian' %}selected{% endif %}>
+                                    Veterinario
+                                </option>
+                                <option value="technician" {% if filters.role == 'technician' %}selected{% endif %}>
+                                    Técnico
+                                </option>
+                                <option value="admin" {% if filters.role == 'admin' %}selected{% endif %}>
+                                    Administrador
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="status_filter" class="form-label">Estado</label>
+                            <select name="status" id="status_filter" class="form-select">
+                                <option value="">Todos los estados</option>
+                                <option value="active" {% if filters.status == 'active' %}selected{% endif %}>
+                                    Activo
+                                </option>
+                                <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>
+                                    Inactivo
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="specialty_filter" class="form-label">Especialidad</label>
+                            <select name="specialty" id="specialty_filter" class="form-select">
+                                <option value="">Todas las especialidades</option>
+                                {% for specialty in specialties %}
+                                <option value="{{ specialty }}" 
+                                        {% if filters.specialty == specialty %}selected{% endif %}>
+                                    {{ specialty }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-funnel me-2"></i>Filtrar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de veterinarios -->
+    <div class="row">
+        {% for vet in veterinarians %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="vet-card p-3 {% if vet.is_active %}active{% else %}inactive{% endif %}">
+                <div class="d-flex align-items-start mb-3">
+                    <div class="vet-avatar me-3">
+                        {{ vet.first_name.0 }}{{ vet.last_name.0 }}
+                    </div>
+                    <div class="flex-grow-1">
+                        <h6 class="mb-1">
+                            {{ vet.get_full_name }}
+                            {% if not vet.is_active %}
+                                <span class="badge bg-danger ms-2">Inactivo</span>
+                            {% endif %}
+                        </h6>
+                        <span class="badge role-badge bg-{{ vet.role|role_color }}">
+                            {{ vet.get_role_display }}
+                        </span>
+                        <p class="text-muted mb-0 mt-1">{{ vet.email }}</p>
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary" type="button" 
+                                data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="#" 
+                                   onclick="editVeterinarian({{ vet.id }})">
+                                    <i class="bi bi-pencil me-2"></i>Editar
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" 
+                                   onclick="viewSchedule({{ vet.id }})">
+                                    <i class="bi bi-calendar me-2"></i>Horario
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" 
+                                   onclick="viewPerformance({{ vet.id }})">
+                                    <i class="bi bi-graph-up me-2"></i>Rendimiento
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-{% if vet.is_active %}danger{% else %}success{% endif %}" 
+                                   href="#" onclick="toggleVetStatus({{ vet.id }})">
+                                    <i class="bi bi-{% if vet.is_active %}x-circle{% else %}check-circle{% endif %} me-2"></i>
+                                    {% if vet.is_active %}Desactivar{% else %}Activar{% endif %}
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Especialidades -->
+                {% if vet.specialties %}
+                <div class="mb-3">
+                    <small class="text-muted d-block mb-1">Especialidades:</small>
+                    <div class="specialties-list">
+                        {% for specialty in vet.specialties %}
+                        <span class="specialty-tag">{{ specialty }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Carga de trabajo -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="text-muted">Carga de trabajo:</small>
+                        <small class="text-muted">{{ vet.workload_percentage|floatformat:0 }}%</small>
+                    </div>
+                    <div class="workload-bar">
+                        <div class="workload-fill {{ vet.workload_level }}" 
+                             style="width: {{ vet.workload_percentage }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Rendimiento -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            <span class="performance-indicator {{ vet.performance_level }}"></span>
+                            Rendimiento: {{ vet.performance_score|floatformat:1 }}/10
+                        </small>
+                        <small class="text-muted">
+                            {{ vet.completed_tasks }}/{{ vet.total_tasks }} tareas
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Horario de la semana -->
+                <div class="schedule-preview">
+                    <small class="text-muted d-block mb-2">Horario semanal:</small>
+                    <div>
+                        {% for day in vet.weekly_schedule %}
+                        <span class="schedule-day {% if day.working %}working{% endif %}" 
+                              title="{{ day.name }}{% if day.working %}: {{ day.hours }}{% endif %}">
+                            {{ day.short }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Estadísticas rápidas -->
+                <div class="row mt-3 text-center">
+                    <div class="col-4">
+                        <small class="text-muted d-block">Atenciones</small>
+                        <strong class="text-primary">{{ vet.monthly_attentions }}</strong>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block">Tareas</small>
+                        <strong class="text-success">{{ vet.monthly_tasks }}</strong>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block">Alertas</small>
+                        <strong class="text-warning">{{ vet.pending_alerts }}</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="bi bi-people text-muted display-1"></i>
+                <h4 class="mt-3 text-muted">No hay veterinarios</h4>
+                <p class="text-muted">No hay veterinarios que coincidan con los filtros seleccionados</p>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addVetModal">
+                    <i class="bi bi-person-plus me-2"></i>Agregar Primer Veterinario
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Tarjeta para agregar nuevo veterinario -->
+        {% if veterinarians %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="add-vet-card" data-bs-toggle="modal" data-bs-target="#addVetModal">
+                <i class="bi bi-person-plus display-1 text-primary mb-3"></i>
+                <h6 class="text-primary">Agregar Veterinario</h6>
+                <p class="text-muted text-center">Haz clic para agregar un nuevo miembro al equipo</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Paginación -->
+    {% if veterinarians.has_other_pages %}
+    <div class="d-flex justify-content-center mt-4">
+        <nav>
+            <ul class="pagination">
+                {% if veterinarians.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ veterinarians.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                {% endif %}
+                
+                {% for num in veterinarians.paginator.page_range %}
+                    {% if num == veterinarians.number %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                    {% else %}
+                        <li class="page-item">
+                            <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ num }}">{{ num }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if veterinarians.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ veterinarians.next_page_number }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal para agregar/editar veterinario -->
+<div class="modal fade" id="addVetModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addVetModalTitle">
+                    <i class="bi bi-person-plus me-2"></i>Agregar Veterinario
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="vetForm" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="first_name" class="form-label">Nombre *</label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="last_name" class="form-label">Apellido *</label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="email" name="email" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="phone" class="form-label">Teléfono</label>
+                                <input type="tel" class="form-control" id="phone" name="phone">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="role" class="form-label">Rol *</label>
+                                <select class="form-select" id="role" name="role" required>
+                                    <option value="">Seleccionar rol</option>
+                                    <option value="veterinarian">Veterinario</option>
+                                    <option value="technician">Técnico</option>
+                                    <option value="admin">Administrador</option>
+                                    <option value="receptionist">Recepcionista</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="license_number" class="form-label">Número de Colegiatura</label>
+                                <input type="text" class="form-control" id="license_number" name="license_number">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="specialties" class="form-label">Especialidades</label>
+                        <input type="text" class="form-control" id="specialties" name="specialties" 
+                               placeholder="Ej: Cirugía, Dermatología, Cardiología (separadas por comas)">
+                        <div class="form-text">Ingresa las especialidades separadas por comas</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="hire_date" class="form-label">Fecha de Contratación</label>
+                                <input type="date" class="form-control" id="hire_date" name="hire_date">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="salary" class="form-label">Salario</label>
+                                <input type="number" class="form-control" id="salary" name="salary" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notas</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                  placeholder="Información adicional sobre el veterinario..."></textarea>
+                    </div>
+                    
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" checked>
+                        <label for="is_active" class="form-check-label">
+                            Usuario activo
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-2"></i>Guardar Veterinario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentVetId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-submit de filtros
+    document.querySelectorAll('#filterForm select').forEach(element => {
+        element.addEventListener('change', function() {
+            setTimeout(() => {
+                document.getElementById('filterForm').submit();
+            }, 100);
+        });
+    });
+
+    // Manejar envío del formulario de veterinario
+    document.getElementById('vetForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const url = currentVetId ? 
+            `/daily-care/veterinarians/${currentVetId}/edit/` : 
+            '/daily-care/veterinarians/add/';
+        
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('addVetModal')).hide();
+                location.reload();
+            } else {
+                // Mostrar errores
+                Object.keys(data.errors).forEach(field => {
+                    const input = document.getElementById(field);
+                    if (input) {
+                        input.classList.add('is-invalid');
+                        const feedback = input.parentNode.querySelector('.invalid-feedback');
+                        if (feedback) {
+                            feedback.textContent = data.errors[field][0];
+                        } else {
+                            const div = document.createElement('div');
+                            div.className = 'invalid-feedback';
+                            div.textContent = data.errors[field][0];
+                            input.parentNode.appendChild(div);
+                        }
+                    }
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al guardar el veterinario');
+        });
+    });
+
+    // Limpiar formulario al cerrar modal
+    document.getElementById('addVetModal').addEventListener('hidden.bs.modal', function() {
+        document.getElementById('vetForm').reset();
+        document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        document.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
+        currentVetId = null;
+        document.getElementById('addVetModalTitle').innerHTML = 
+            '<i class="bi bi-person-plus me-2"></i>Agregar Veterinario';
+    });
+});
+
+function editVeterinarian(vetId) {
+    currentVetId = vetId;
+    
+    fetch(`/daily-care/veterinarians/${vetId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const vet = data.veterinarian;
+                
+                // Llenar formulario
+                document.getElementById('first_name').value = vet.first_name;
+                document.getElementById('last_name').value = vet.last_name;
+                document.getElementById('email').value = vet.email;
+                document.getElementById('phone').value = vet.phone || '';
+                document.getElementById('role').value = vet.role;
+                document.getElementById('license_number').value = vet.license_number || '';
+                document.getElementById('specialties').value = vet.specialties ? vet.specialties.join(', ') : '';
+                document.getElementById('hire_date').value = vet.hire_date || '';
+                document.getElementById('salary').value = vet.salary || '';
+                document.getElementById('notes').value = vet.notes || '';
+                document.getElementById('is_active').checked = vet.is_active;
+                
+                // Cambiar título del modal
+                document.getElementById('addVetModalTitle').innerHTML = 
+                    '<i class="bi bi-pencil me-2"></i>Editar Veterinario';
+                
+                // Mostrar modal
+                const modal = new bootstrap.Modal(document.getElementById('addVetModal'));
+                modal.show();
+            } else {
+                alert('Error al cargar los datos del veterinario');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al cargar los datos del veterinario');
+        });
+}
+
+function toggleVetStatus(vetId) {
+    if (confirm('¿Estás seguro de que quieres cambiar el estado de este veterinario?')) {
+        fetch(`/daily-care/veterinarians/${vetId}/toggle-status/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al cambiar el estado del veterinario');
+        });
+    }
+}
+
+function viewSchedule(vetId) {
+    window.location.href = `/daily-care/veterinarians/${vetId}/schedule/`;
+}
+
+function viewPerformance(vetId) {
+    window.location.href = `/daily-care/veterinarians/${vetId}/performance/`;
+}
+</script>
+{% endblock %}
+

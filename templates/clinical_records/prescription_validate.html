@@ -1,0 +1,496 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Validar Receta Médica{% endblock %}
+
+{% block extra_css %}
+<style>
+    .validation-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+    
+    .validation-form {
+        background: white;
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .result-section {
+        margin-top: 2rem;
+    }
+    
+    .result-valid {
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        border-radius: 10px;
+        padding: 2rem;
+        color: #155724;
+    }
+    
+    .result-invalid {
+        background: #f8d7da;
+        border: 1px solid #f5c6cb;
+        border-radius: 10px;
+        padding: 2rem;
+        color: #721c24;
+    }
+    
+    .result-warning {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 10px;
+        padding: 2rem;
+        color: #856404;
+    }
+    
+    .prescription-details {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-top: 1rem;
+    }
+    
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+    
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+    
+    .detail-label {
+        font-weight: bold;
+        color: #495057;
+    }
+    
+    .detail-value {
+        color: #6c757d;
+    }
+    
+    .medications-list {
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .medication-item {
+        padding: 0.75rem;
+        border-bottom: 1px solid #f1f3f4;
+        font-family: 'Courier New', monospace;
+        font-size: 0.9rem;
+    }
+    
+    .medication-item:last-child {
+        border-bottom: none;
+    }
+    
+    .qr-scanner {
+        background: #f8f9fa;
+        border: 2px dashed #6c757d;
+        border-radius: 10px;
+        padding: 2rem;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .scanner-icon {
+        font-size: 3rem;
+        color: #6c757d;
+        margin-bottom: 1rem;
+    }
+    
+    .instructions {
+        background: #e3f2fd;
+        border: 1px solid #bbdefb;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .instructions h6 {
+        color: #1976d2;
+        margin-bottom: 1rem;
+    }
+    
+    .instructions ul {
+        margin-bottom: 0;
+        padding-left: 1.5rem;
+    }
+    
+    .instructions li {
+        margin-bottom: 0.5rem;
+        color: #424242;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="validation-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-2">
+                    <i class="fas fa-qrcode me-3"></i>
+                    Validar Receta Médica
+                </h1>
+                <p class="mb-0 opacity-75">Verificar autenticidad de recetas médicas mediante código QR</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'clinical_records:prescription_list' %}" class="btn btn-light">
+                    <i class="fas fa-list me-2"></i>Ver Recetas
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Instrucciones -->
+    <div class="instructions">
+        <h6><i class="fas fa-info-circle me-2"></i>Instrucciones de Validación</h6>
+        <ul>
+            <li><strong>Código QR:</strong> Escanee el código QR de la receta médica y pegue los datos en el campo correspondiente</li>
+            <li><strong>Número de Receta:</strong> Como alternativa, puede ingresar directamente el número de receta (ej: RX202408001)</li>
+            <li><strong>Validación Completa:</strong> El código QR proporciona validación completa con hash de seguridad</li>
+            <li><strong>Validación Básica:</strong> El número de receta solo verifica existencia, sin validación de integridad</li>
+        </ul>
+    </div>
+
+    <!-- Formulario de Validación -->
+    <div class="validation-form">
+        <h5 class="mb-4">
+            <i class="fas fa-search me-2"></i>Validar Receta
+        </h5>
+        
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <!-- QR Scanner Area -->
+                    <div class="qr-scanner">
+                        <div class="scanner-icon">
+                            <i class="fas fa-qrcode"></i>
+                        </div>
+                        <h6>Escanear Código QR</h6>
+                        <p class="text-muted mb-3">
+                            Utilice un lector de códigos QR para escanear la receta médica
+                        </p>
+                        <button type="button" class="btn btn-primary" id="startScanner">
+                            <i class="fas fa-camera me-2"></i>Activar Cámara
+                        </button>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.qr_data.label_tag }}
+                        {{ form.qr_data }}
+                        <small class="form-text text-muted">
+                            Pegue aquí los datos obtenidos del código QR de la receta médica
+                        </small>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        {{ form.prescription_number.label_tag }}
+                        {{ form.prescription_number }}
+                        <small class="form-text text-muted">
+                            O ingrese el número de receta directamente
+                        </small>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success btn-lg w-100">
+                        <i class="fas fa-check-circle me-2"></i>Validar Receta
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Resultado de Validación -->
+    {% if validation_result %}
+    <div class="result-section">
+        {% if validation_result.is_valid %}
+            <div class="result-valid">
+                <h4 class="mb-3">
+                    <i class="fas fa-check-circle me-2"></i>
+                    ✅ Receta Válida
+                </h4>
+                
+                {% if validation_result.warning %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        {{ validation_result.warning }}
+                    </div>
+                {% endif %}
+                
+                <div class="prescription-details">
+                    <h6 class="mb-3">Detalles de la Receta</h6>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Número de Receta:</span>
+                        <span class="detail-value">{{ validation_result.prescription.prescription_number }}</span>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Paciente:</span>
+                        <span class="detail-value">{{ validation_result.prescription.attention.pet.name }}</span>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Propietario:</span>
+                        <span class="detail-value">
+                            {% with owner=validation_result.prescription.attention.pet.get_primary_owner %}
+                                {% if owner %}
+                                    {{ owner.get_full_name }} ({{ owner.rut }})
+                                {% else %}
+                                    No registrado
+                                {% endif %}
+                            {% endwith %}
+                        </span>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Veterinario:</span>
+                        <span class="detail-value">{{ validation_result.prescription.prescribed_by.get_full_name }}</span>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Fecha de Prescripción:</span>
+                        <span class="detail-value">{{ validation_result.prescription.prescription_date|date:"d/m/Y H:i" }}</span>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Estado:</span>
+                        <span class="detail-value">
+                            <span class="badge bg-{{ validation_result.prescription.status|lower }}">
+                                {{ validation_result.prescription.get_status_display }}
+                            </span>
+                        </span>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Válida hasta:</span>
+                        <span class="detail-value">
+                            {{ validation_result.prescription.expiry_date|date:"d/m/Y" }}
+                            {% if validation_result.prescription.is_expired %}
+                                <span class="badge bg-danger ms-2">VENCIDA</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <span class="detail-label">Atención N°:</span>
+                        <span class="detail-value">{{ validation_result.prescription.attention.id }}</span>
+                    </div>
+                </div>
+                
+                <!-- Medicamentos -->
+                <div class="medications-list">
+                    <h6 class="mb-3">Medicamentos Prescritos</h6>
+                    {% for item in validation_result.prescription.prescription_items.all %}
+                        <div class="medication-item">
+                            {{ forloop.counter }}. {{ item.medication_name }}
+                            {% if item.concentration %} ({{ item.concentration }}){% endif %}
+                            - {{ item.dosage }} - {{ item.frequency }} - {{ item.duration }}
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                {% if validation_result.prescription.general_observations %}
+                <div class="mt-3">
+                    <h6>Observaciones Generales:</h6>
+                    <p class="text-muted">{{ validation_result.prescription.general_observations }}</p>
+                </div>
+                {% endif %}
+                
+                <!-- Datos del QR (si están disponibles) -->
+                {% if validation_result.qr_data %}
+                <div class="mt-3">
+                    <h6>Información del Código QR:</h6>
+                    <div class="detail-row">
+                        <span class="detail-label">Clínica:</span>
+                        <span class="detail-value">{{ validation_result.qr_data.clinic }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Hash de Validación:</span>
+                        <span class="detail-value">
+                            <code>{{ validation_result.qr_data.hash|slice:":16" }}...</code>
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="mt-3">
+                    <a href="{% url 'clinical_records:prescription_detail' validation_result.prescription.id %}" 
+                       class="btn btn-primary">
+                        <i class="fas fa-eye me-2"></i>Ver Receta Completa
+                    </a>
+                    <a href="{% url 'clinical_records:prescription_print' validation_result.prescription.id %}" 
+                       class="btn btn-outline-primary ms-2" 
+                       target="_blank">
+                        <i class="fas fa-print me-2"></i>Imprimir
+                    </a>
+                </div>
+            </div>
+        {% else %}
+            <div class="result-invalid">
+                <h4 class="mb-3">
+                    <i class="fas fa-times-circle me-2"></i>
+                    ❌ Receta No Válida
+                </h4>
+                
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Error:</strong> {{ validation_result.error }}
+                </div>
+                
+                <h6>Posibles causas:</h6>
+                <ul>
+                    <li>El número de receta no existe en el sistema</li>
+                    <li>El código QR ha sido alterado o es falso</li>
+                    <li>Los datos del QR están corruptos</li>
+                    <li>La receta ha sido cancelada</li>
+                </ul>
+                
+                <div class="mt-3">
+                    <button type="button" class="btn btn-warning" onclick="location.reload()">
+                        <i class="fas fa-redo me-2"></i>Intentar Nuevamente
+                    </button>
+                    <a href="{% url 'clinical_records:prescription_list' %}" class="btn btn-outline-secondary ms-2">
+                        <i class="fas fa-list me-2"></i>Ver Todas las Recetas
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal para cámara QR -->
+<div class="modal fade" id="qrScannerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Escanear Código QR</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="qr-reader" style="width: 100%;"></div>
+                <div class="mt-3 text-center">
+                    <p class="text-muted">Apunte la cámara hacia el código QR de la receta médica</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    let html5QrcodeScanner = null;
+    
+    // Inicializar escáner QR
+    $('#startScanner').click(function() {
+        $('#qrScannerModal').modal('show');
+        
+        if (!html5QrcodeScanner) {
+            html5QrcodeScanner = new Html5QrcodeScanner(
+                "qr-reader",
+                { 
+                    fps: 10, 
+                    qrbox: { width: 250, height: 250 },
+                    aspectRatio: 1.0
+                },
+                false
+            );
+            
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        }
+    });
+    
+    // Función cuando se escanea exitosamente
+    function onScanSuccess(decodedText, decodedResult) {
+        // Llenar el campo de texto con los datos del QR
+        $('#id_qr_data').val(decodedText);
+        
+        // Cerrar modal
+        $('#qrScannerModal').modal('hide');
+        
+        // Mostrar mensaje de éxito
+        showAlert('success', 'Código QR escaneado exitosamente. Haga clic en "Validar Receta" para continuar.');
+        
+        // Detener escáner
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.clear();
+            html5QrcodeScanner = null;
+        }
+    }
+    
+    // Función cuando falla el escaneo
+    function onScanFailure(error) {
+        // No hacer nada, es normal que falle mientras busca el código
+    }
+    
+    // Limpiar escáner al cerrar modal
+    $('#qrScannerModal').on('hidden.bs.modal', function () {
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.clear();
+            html5QrcodeScanner = null;
+        }
+    });
+    
+    // Función para mostrar alertas
+    function showAlert(type, message) {
+        const alertHtml = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        
+        $('.validation-form').prepend(alertHtml);
+        
+        // Auto-remover después de 5 segundos
+        setTimeout(function() {
+            $('.alert').fadeOut();
+        }, 5000);
+    }
+    
+    // Validación del formulario
+    $('form').submit(function(e) {
+        const qrData = $('#id_qr_data').val().trim();
+        const prescriptionNumber = $('#id_prescription_number').val().trim();
+        
+        if (!qrData && !prescriptionNumber) {
+            e.preventDefault();
+            showAlert('warning', 'Por favor ingrese los datos del código QR o el número de receta.');
+            return false;
+        }
+    });
+    
+    // Limpiar campos
+    $('#clearForm').click(function() {
+        $('#id_qr_data').val('');
+        $('#id_prescription_number').val('');
+    });
+});
+</script>
+{% endblock %}
+

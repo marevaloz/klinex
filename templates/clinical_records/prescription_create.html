@@ -1,0 +1,396 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Nueva Receta Médica{% endblock %}
+
+{% block extra_css %}
+<style>
+    .prescription-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+    
+    .patient-info {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .medication-item {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        background: white;
+    }
+    
+    .medication-item.to-delete {
+        opacity: 0.5;
+        background: #f8d7da;
+    }
+    
+    .btn-add-medication {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+        color: white;
+        padding: 0.75rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+    
+    .btn-remove-medication {
+        background: #dc3545;
+        border: none;
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-size: 0.875rem;
+    }
+    
+    .form-section {
+        background: white;
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .section-title {
+        color: #495057;
+        font-weight: 600;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="prescription-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-2">
+                    <i class="fas fa-prescription-bottle-alt me-3"></i>
+                    Nueva Receta Médica
+                </h1>
+                <p class="mb-0 opacity-75">Crear receta médica para {{ pet.name }}</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'clinical_records:attention_detail' attention.id %}" class="btn btn-light">
+                    <i class="fas fa-arrow-left me-2"></i>Volver a Atención
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información del Paciente -->
+    <div class="patient-info">
+        <div class="row">
+            <div class="col-md-6">
+                <h5 class="text-primary mb-3">
+                    <i class="fas fa-paw me-2"></i>Información del Paciente
+                </h5>
+                <p><strong>Mascota:</strong> {{ pet.name }}</p>
+                <p><strong>Especie:</strong> {{ pet.get_species_display }}</p>
+                <p><strong>Raza:</strong> {{ pet.breed|default:"No especificada" }}</p>
+                <p><strong>Edad:</strong> {{ pet.age|default:"No especificada" }}</p>
+            </div>
+            <div class="col-md-6">
+                <h5 class="text-primary mb-3">
+                    <i class="fas fa-user me-2"></i>Información del Propietario
+                </h5>
+                {% if owner %}
+                    <p><strong>Nombre:</strong> {{ owner.get_full_name }}</p>
+                    <p><strong>RUT:</strong> {{ owner.rut }}</p>
+                    <p><strong>Teléfono:</strong> {{ owner.phone|default:"No registrado" }}</p>
+                    <p><strong>Email:</strong> {{ owner.email|default:"No registrado" }}</p>
+                {% else %}
+                    <p class="text-muted">No hay propietario registrado</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulario de Receta -->
+    <form method="post" id="prescriptionForm">
+        {% csrf_token %}
+        
+        <!-- Información General -->
+        <div class="form-section">
+            <h4 class="section-title">
+                <i class="fas fa-info-circle me-2"></i>Información General
+            </h4>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        {{ form.validity_days.label_tag }}
+                        {{ form.validity_days }}
+                        <small class="form-text text-muted">Días de validez de la receta</small>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <div class="mb-3">
+                        {{ form.general_observations.label_tag }}
+                        {{ form.general_observations }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medicamentos -->
+        <div class="form-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="section-title mb-0">
+                    <i class="fas fa-pills me-2"></i>Medicamentos
+                </h4>
+                <button type="button" class="btn btn-add-medication" id="addMedicationBtn">
+                    <i class="fas fa-plus me-2"></i>Agregar Medicamento
+                </button>
+            </div>
+
+            <div id="medicationFormset">
+                {{ formset.management_form }}
+                {% for form in formset %}
+                    <div class="medication-item" data-form-index="{{ forloop.counter0 }}">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="text-secondary mb-0">
+                                <i class="fas fa-capsules me-2"></i>Medicamento {{ forloop.counter }}
+                            </h6>
+                            {% if not forloop.first %}
+                                <button type="button" class="btn btn-remove-medication remove-medication">
+                                    <i class="fas fa-trash me-1"></i>Eliminar
+                                </button>
+                            {% endif %}
+                        </div>
+
+                        {% for hidden in form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.medication_name.label_tag }}
+                                    {{ form.medication_name }}
+                                    {% if form.medication_name.errors %}
+                                        <div class="text-danger small">{{ form.medication_name.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.concentration.label_tag }}
+                                    {{ form.concentration }}
+                                    {% if form.concentration.errors %}
+                                        <div class="text-danger small">{{ form.concentration.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.dosage.label_tag }}
+                                    {{ form.dosage }}
+                                    {% if form.dosage.errors %}
+                                        <div class="text-danger small">{{ form.dosage.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.frequency.label_tag }}
+                                    {{ form.frequency }}
+                                    {% if form.frequency.errors %}
+                                        <div class="text-danger small">{{ form.frequency.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.duration.label_tag }}
+                                    {{ form.duration }}
+                                    {% if form.duration.errors %}
+                                        <div class="text-danger small">{{ form.duration.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.quantity.label_tag }}
+                                    {{ form.quantity }}
+                                    {% if form.quantity.errors %}
+                                        <div class="text-danger small">{{ form.quantity.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.administration_route.label_tag }}
+                                    {{ form.administration_route }}
+                                    {% if form.administration_route.errors %}
+                                        <div class="text-danger small">{{ form.administration_route.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mb-3">
+                                    {{ form.special_instructions.label_tag }}
+                                    {{ form.special_instructions }}
+                                    {% if form.special_instructions.errors %}
+                                        <div class="text-danger small">{{ form.special_instructions.errors }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="text-center">
+            <button type="submit" class="btn btn-primary btn-lg me-3">
+                <i class="fas fa-save me-2"></i>Crear Receta
+            </button>
+            <a href="{% url 'clinical_records:attention_detail' attention.id %}" class="btn btn-secondary btn-lg">
+                <i class="fas fa-times me-2"></i>Cancelar
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Template para nuevos medicamentos -->
+<div id="emptyMedicationForm" style="display: none;">
+    <!-- Se llenará con JavaScript -->
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Inicializar Select2
+    $('.select2').select2({
+        theme: 'bootstrap-5',
+        width: '100%'
+    });
+
+    let formIndex = {{ formset.total_form_count }};
+    
+    // Agregar medicamento
+    $('#addMedicationBtn').click(function() {
+        const emptyForm = $('#emptyMedicationForm').html();
+        const newForm = emptyForm.replace(/__prefix__/g, formIndex);
+        
+        $('#medicationFormset').append(`
+            <div class="medication-item" data-form-index="${formIndex}">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-secondary mb-0">
+                        <i class="fas fa-capsules me-2"></i>Medicamento ${formIndex + 1}
+                    </h6>
+                    <button type="button" class="btn btn-remove-medication remove-medication">
+                        <i class="fas fa-trash me-1"></i>Eliminar
+                    </button>
+                </div>
+                ${newForm}
+            </div>
+        `);
+        
+        // Actualizar contador de formularios
+        $('#id_prescription_items-TOTAL_FORMS').val(formIndex + 1);
+        formIndex++;
+        
+        // Reinicializar Select2 para nuevos elementos
+        $('.select2').select2({
+            theme: 'bootstrap-5',
+            width: '100%'
+        });
+    });
+    
+    // Eliminar medicamento
+    $(document).on('click', '.remove-medication', function() {
+        const medicationItem = $(this).closest('.medication-item');
+        const deleteCheckbox = medicationItem.find('input[name$="-DELETE"]');
+        
+        if (deleteCheckbox.length) {
+            // Marcar para eliminación
+            deleteCheckbox.prop('checked', true);
+            medicationItem.addClass('to-delete');
+            $(this).text('Deshacer').removeClass('btn-remove-medication').addClass('btn-warning');
+        } else {
+            // Eliminar completamente (formulario nuevo)
+            medicationItem.remove();
+            updateFormNumbers();
+        }
+    });
+    
+    // Deshacer eliminación
+    $(document).on('click', '.btn-warning', function() {
+        const medicationItem = $(this).closest('.medication-item');
+        const deleteCheckbox = medicationItem.find('input[name$="-DELETE"]');
+        
+        deleteCheckbox.prop('checked', false);
+        medicationItem.removeClass('to-delete');
+        $(this).html('<i class="fas fa-trash me-1"></i>Eliminar')
+               .removeClass('btn-warning')
+               .addClass('btn-remove-medication');
+    });
+    
+    function updateFormNumbers() {
+        $('.medication-item').each(function(index) {
+            $(this).find('h6').html(`<i class="fas fa-capsules me-2"></i>Medicamento ${index + 1}`);
+        });
+    }
+    
+    // Validación del formulario
+    $('#prescriptionForm').submit(function(e) {
+        let hasValidMedication = false;
+        
+        $('.medication-item').each(function() {
+            const isDeleted = $(this).find('input[name$="-DELETE"]').prop('checked');
+            const medicationName = $(this).find('input[name$="-medication_name"]').val();
+            
+            if (!isDeleted && medicationName.trim()) {
+                hasValidMedication = true;
+            }
+        });
+        
+        if (!hasValidMedication) {
+            e.preventDefault();
+            alert('Debe agregar al menos un medicamento válido.');
+            return false;
+        }
+    });
+});
+
+// Cargar template de formulario vacío
+$(document).ready(function() {
+    // Obtener el template del último formulario y limpiarlo
+    const lastForm = $('.medication-item').last();
+    if (lastForm.length) {
+        let emptyFormHtml = lastForm.html();
+        // Limpiar valores y cambiar índices
+        emptyFormHtml = emptyFormHtml.replace(/value="[^"]*"/g, 'value=""');
+        emptyFormHtml = emptyFormHtml.replace(/id_prescription_items-\d+/g, 'id_prescription_items-__prefix__');
+        emptyFormHtml = emptyFormHtml.replace(/prescription_items-\d+/g, 'prescription_items-__prefix__');
+        $('#emptyMedicationForm').html(emptyFormHtml);
+    }
+});
+</script>
+{% endblock %}
+

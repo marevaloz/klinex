@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumen de Alta - {{ pet.name }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #333;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #4a90e2;
+            margin: 0;
+            font-size: 24px;
+        }
+        
+        .header h2 {
+            color: #666;
+            margin: 5px 0 0 0;
+            font-size: 16px;
+            font-weight: normal;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .info-section {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .info-section h3 {
+            color: #4a90e2;
+            margin: 0 0 15px 0;
+            font-size: 14px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        
+        .info-row {
+            display: flex;
+            margin-bottom: 8px;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            width: 120px;
+            color: #555;
+        }
+        
+        .info-value {
+            flex: 1;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .vital-signs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .vital-sign {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 4px;
+            text-align: center;
+            border-left: 3px solid #4a90e2;
+        }
+        
+        .vital-sign-label {
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 2px;
+        }
+        
+        .vital-sign-value {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .observations {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4a90e2;
+            margin: 20px 0;
+        }
+        
+        .observations h3 {
+            margin: 0 0 10px 0;
+            color: #4a90e2;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            border-top: 1px solid #ddd;
+            padding-top: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 10px;
+        }
+        
+        .signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            margin-top: 40px;
+        }
+        
+        .signature-box {
+            text-align: center;
+            border-top: 1px solid #333;
+            padding-top: 10px;
+        }
+        
+        .discharge-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .discharge-normal {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .discharge-withdrawal {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .discharge-death {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .products-services {
+            margin: 20px 0;
+        }
+        
+        .products-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        
+        .products-table th,
+        .products-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        
+        .products-table th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        .hospitalization-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>RESUMEN DE ALTA MÉDICA</h1>
+        <h2>{{ attention.clinic.name|default:"Clínica Veterinaria" }}</h2>
+        <div class="discharge-badge discharge-{{ discharge.discharge_type|lower }}">
+            {{ discharge.get_discharge_type_display }}
+        </div>
+    </div>
+
+    <div class="info-grid">
+        <!-- Información del Paciente -->
+        <div class="info-section">
+            <h3>📋 Información del Paciente</h3>
+            <div class="info-row">
+                <span class="info-label">Nombre:</span>
+                <span class="info-value">{{ pet.name }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Especie:</span>
+                <span class="info-value">{{ pet.get_species_display }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Raza:</span>
+                <span class="info-value">{{ pet.breed|default:"No especificada" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Edad:</span>
+                <span class="info-value">{{ pet.age|default:"No especificada" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Sexo:</span>
+                <span class="info-value">{{ pet.get_gender_display|default:"No especificado" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Peso:</span>
+                <span class="info-value">{{ pet.weight|default:"No registrado" }} kg</span>
+            </div>
+        </div>
+
+        <!-- Información del Propietario -->
+        <div class="info-section">
+            <h3>👤 Información del Propietario</h3>
+            <div class="info-row">
+                <span class="info-label">Nombre:</span>
+                <span class="info-value">{{ owner.get_full_name|default:"No registrado" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">RUT/ID:</span>
+                <span class="info-value">{{ owner.rut_passport|default:"No registrado" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Teléfono:</span>
+                <span class="info-value">{{ owner.phone|default:"No registrado" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Email:</span>
+                <span class="info-value">{{ owner.email|default:"No registrado" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Dirección:</span>
+                <span class="info-value">{{ owner.address|default:"No registrada" }}</span>
+            </div>
+        </div>
+
+        <!-- Datos del Alta -->
+        <div class="info-section">
+            <h3>🏥 Datos del Alta</h3>
+            <div class="info-row">
+                <span class="info-label">Tipo de Alta:</span>
+                <span class="info-value">{{ discharge.get_discharge_type_display }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Fecha de Alta:</span>
+                <span class="info-value">{{ discharge.discharge_date|date:"d/m/Y H:i" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Dado de alta por:</span>
+                <span class="info-value">{{ discharge.discharged_by.get_full_name }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Atención desde:</span>
+                <span class="info-value">{{ attention.created_at|date:"d/m/Y H:i" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Duración:</span>
+                <span class="info-value">{{ attention_duration_days }} días</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Estado Atención:</span>
+                <span class="info-value">{{ attention.get_status_display }}</span>
+            </div>
+        </div>
+
+        <!-- Datos de la Atención -->
+        <div class="info-section">
+            <h3>🩺 Datos de la Atención</h3>
+            <div class="info-row">
+                <span class="info-label">Tipo:</span>
+                <span class="info-value">{{ attention.get_attention_type_display }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Veterinario:</span>
+                <span class="info-value">{{ attention.veterinarian.get_full_name }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Motivo:</span>
+                <span class="info-value">{{ attention.reason|default:"No especificado" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Diagnóstico:</span>
+                <span class="info-value">{{ attention.diagnosis|default:"No especificado" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Tratamiento:</span>
+                <span class="info-value">{{ attention.treatment|default:"No especificado" }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Observaciones del Alta -->
+    {% if discharge.observations %}
+    <div class="observations">
+        <h3>💬 Observaciones del Alta</h3>
+        <p>{{ discharge.observations }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Resumen de Signos Vitales -->
+    {% if vital_signs %}
+    <div class="info-section full-width">
+        <h3>📊 Resumen de Signos Vitales</h3>
+        <div class="vital-signs-grid">
+            {% for vital_sign in vital_signs %}
+            <div class="vital-sign">
+                <div class="vital-sign-label">{{ vital_sign.parameter.name }}</div>
+                <div class="vital-sign-value">{{ vital_sign.value }} {{ vital_sign.parameter.unit|default:"" }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Información de Hospitalización -->
+    {% if hospitalization_info %}
+    <div class="hospitalization-info">
+        <h3>🏥 Información de Hospitalización</h3>
+        <p><strong>Días hospitalizados:</strong> {{ hospitalization_info.days }}</p>
+        <p><strong>Evolución:</strong> {{ hospitalization_info.evolution }}</p>
+        
+        {% if hospitalization_events %}
+        <h4>Eventos Registrados:</h4>
+        <div class="vital-signs-grid">
+            {% for event in hospitalization_events|slice:":12" %}
+            <div class="vital-sign">
+                <div class="vital-sign-label">{{ event.evolution_sheet.date|date:"d/m" }} {{ event.hour }}:00</div>
+                <div class="vital-sign-value">
+                    {% if event.event_type == 'F' %}
+                        {{ event.drug_procedure_name }}
+                        {% if event.dose %} - {{ event.dose }}{% endif %}
+                    {% elif event.event_type == 'P' %}
+                        {{ event.parameter_name }}: {{ event.value }}
+                    {% elif event.event_type == 'N' %}
+                        Nota: {{ event.notes|truncatechars:30 }}
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Productos y Servicios -->
+    {% if products_services %}
+    <div class="products-services">
+        <h3>💊 Productos y Servicios Aplicados</h3>
+        <table class="products-table">
+            <thead>
+                <tr>
+                    <th>Producto/Servicio</th>
+                    <th>Cantidad</th>
+                    <th>Fecha</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in products_services %}
+                <tr>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.date|date:"d/m/Y" }}</td>
+                    <td>{{ item.notes|default:"-" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!-- Firmas -->
+    <div class="signatures">
+        <div class="signature-box">
+            <strong>Veterinario Responsable</strong><br>
+            {{ attention.veterinarian.get_full_name }}<br>
+            Colegiado: {{ attention.veterinarian.professional_license|default:"N/A" }}
+        </div>
+        <div class="signature-box">
+            <strong>Propietario</strong><br>
+            {{ owner.get_full_name|default:"_____________________" }}<br>
+            RUT/ID: {{ owner.rut_passport|default:"_____________________" }}
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>Resumen de Alta Médica - {{ attention.clinic.name|default:"Clínica Veterinaria" }}</p>
+        <p>Generado el {{ generated_date|date:"d/m/Y" }} a las {{ generated_date|time:"H:i" }} hrs</p>
+    </div>
+</body>
+</html>
+

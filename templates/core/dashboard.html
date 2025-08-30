@@ -1,0 +1,253 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-speedometer2"></i>
+                        Dashboard
+                    </h1>
+                    <p class="text-muted mb-0">Bienvenido al Sistema de Gestión Clínica Veterinaria KlinexIA</p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">
+                        <i class="bi bi-calendar"></i>
+                        {{ "now"|date:"l, d \d\e F \d\e Y" }}
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas rápidas -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Citas Hoy</h6>
+                            <h3 class="mb-0">5</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-calendar-check" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Atenciones</h6>
+                            <h3 class="mb-0">12</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-clipboard-pulse" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Mascotas</h6>
+                            <h3 class="mb-0">48</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-heart" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Clientes</h6>
+                            <h3 class="mb-0">32</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Módulos principales -->
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-people text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title">Clientes y Mascotas</h5>
+                    <p class="card-text">Gestión completa de dueños y mascotas con campos personalizables</p>
+                    <a href="#" class="btn btn-primary">
+                        <i class="bi bi-arrow-right"></i>
+                        Acceder
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        {% if user.can_access_clinical_records %}
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-clipboard-pulse text-success" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title">Fichas Clínicas</h5>
+                    <p class="card-text">Atenciones médicas, signos vitales e historial clínico completo</p>
+                    <a href="#" class="btn btn-success">
+                        <i class="bi bi-arrow-right"></i>
+                        Acceder
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if user.can_manage_products %}
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-box-seam text-warning" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title">Productos y Servicios</h5>
+                    <p class="card-text">Inventario, ventas y gestión de productos veterinarios</p>
+                    <a href="#" class="btn btn-warning">
+                        <i class="bi bi-arrow-right"></i>
+                        Acceder
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="row">
+        {% if user.can_access_clinical_records %}
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-calendar-check text-info" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title">Agenda Clínica</h5>
+                    <p class="card-text">Programación de citas y gestión de horarios de veterinarios</p>
+                    <a href="#" class="btn btn-info">
+                        <i class="bi bi-arrow-right"></i>
+                        Acceder
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if user.is_veterinarian or user.is_admin %}
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-graph-up text-secondary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title">Reportes y BI</h5>
+                    <p class="card-text">Análisis de datos, estadísticas y reportes de gestión</p>
+                    <a href="#" class="btn btn-secondary">
+                        <i class="bi bi-arrow-right"></i>
+                        Acceder
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if user.is_admin %}
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-gear text-dark" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="card-title">Administración</h5>
+                    <p class="card-text">Configuración del sistema y gestión de usuarios</p>
+                    <a href="/admin/" class="btn btn-dark">
+                        <i class="bi bi-arrow-right"></i>
+                        Acceder
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Información del usuario actual -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-person-badge"></i>
+                        Información de la Sesión
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Usuario:</strong> {{ user.get_full_name|default:user.username }}</p>
+                            <p><strong>Rol:</strong> <span class="badge bg-primary">{{ user.get_role_display }}</span></p>
+                            {% if user.specialty %}
+                                <p><strong>Especialidad:</strong> {{ user.specialty }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Último acceso:</strong> 
+                                {% if user.last_login %}
+                                    {{ user.last_login|date:"d/m/Y H:i" }}
+                                {% else %}
+                                    Primer acceso
+                                {% endif %}
+                            </p>
+                            <p><strong>Permisos:</strong></p>
+                            <ul class="list-unstyled">
+                                {% if user.can_access_clinical_records %}
+                                    <li><i class="bi bi-check-circle text-success"></i> Registros clínicos</li>
+                                {% endif %}
+                                {% if user.can_manage_products %}
+                                    <li><i class="bi bi-check-circle text-success"></i> Gestión de productos</li>
+                                {% endif %}
+                                {% if user.is_admin %}
+                                    <li><i class="bi bi-check-circle text-success"></i> Administración del sistema</li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

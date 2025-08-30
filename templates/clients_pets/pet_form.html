@@ -1,0 +1,441 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-plus-circle"></i>
+                        {{ action }} Mascota
+                    </h1>
+                    <p class="text-muted mb-0">
+                        {% if pet %}
+                            Editando información de {{ pet.name }}
+                        {% else %}
+                            Registrar una nueva mascota en el sistema
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if pet %}
+                        <a href="{% url 'clients_pets:pet_detail' pet.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Volver a la Mascota
+                        </a>
+                    {% else %}
+                        <a href="{% url 'clients_pets:pets_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Volver a Lista
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Información básica -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-info-circle"></i>
+                            Información General
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.name.id_for_label }}" class="form-label">
+                                        {{ form.name.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.name }}
+                                    {% if form.name.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.name.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.species.id_for_label }}" class="form-label">
+                                        {{ form.species.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.species }}
+                                    {% if form.species.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.species.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.breed.id_for_label }}" class="form-label">
+                                        {{ form.breed.label }}
+                                    </label>
+                                    {{ form.breed }}
+                                    {% if form.breed.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.breed.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.color.id_for_label }}" class="form-label">
+                                        {{ form.color.label }}
+                                    </label>
+                                    {{ form.color }}
+                                    {% if form.color.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.color.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.gender.id_for_label }}" class="form-label">
+                                        {{ form.gender.label }}
+                                    </label>
+                                    {{ form.gender }}
+                                    {% if form.gender.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.gender.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.weight.id_for_label }}" class="form-label">
+                                        {{ form.weight.label }}
+                                    </label>
+                                    {{ form.weight }}
+                                    {% if form.weight.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.weight.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.chip_number.id_for_label }}" class="form-label">
+                                        {{ form.chip_number.label }}
+                                    </label>
+                                    {{ form.chip_number }}
+                                    {% if form.chip_number.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.chip_number.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.national_code.id_for_label }}" class="form-label">
+                                        {{ form.national_code.label }}
+                                    </label>
+                                    {{ form.national_code }}
+                                    {% if form.national_code.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.national_code.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.distinctive_marks.id_for_label }}" class="form-label">
+                                {{ form.distinctive_marks.label }}
+                            </label>
+                            {{ form.distinctive_marks }}
+                            {% if form.distinctive_marks.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.distinctive_marks.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Información de Edad y Nacimiento -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-calendar"></i>
+                            Edad y Nacimiento
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.date_of_birth.id_for_label }}" class="form-label">
+                                        {{ form.date_of_birth.label }}
+                                    </label>
+                                    {{ form.date_of_birth }}
+                                    {% if form.date_of_birth.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.date_of_birth.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">
+                                        Fecha exacta de nacimiento
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="{{ form.approx_age_years.id_for_label }}" class="form-label">
+                                        {{ form.approx_age_years.label }}
+                                    </label>
+                                    {{ form.approx_age_years }}
+                                    {% if form.approx_age_years.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.approx_age_years.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="{{ form.approx_age_months.id_for_label }}" class="form-label">
+                                        {{ form.approx_age_months.label }}
+                                    </label>
+                                    {{ form.approx_age_months }}
+                                    {% if form.approx_age_months.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.approx_age_months.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Información de Esterilización y Dueño Principal -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-heart-pulse"></i>
+                            Salud y Propiedad
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3 form-check">
+                                    {{ form.is_sterilized }}
+                                    <label class="form-check-label" for="{{ form.is_sterilized.id_for_label }}">
+                                        {{ form.is_sterilized.label }}
+                                    </label>
+                                    {% if form.is_sterilized.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.is_sterilized.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.sterilization_date.id_for_label }}" class="form-label">
+                                        {{ form.sterilization_date.label }}
+                                    </label>
+                                    {{ form.sterilization_date }}
+                                    {% if form.sterilization_date.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.sterilization_date.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="{{ form.primary_owner.id_for_label }}" class="form-label">
+                                {{ form.primary_owner.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.primary_owner }}
+                            {% if form.primary_owner.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.primary_owner.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Selecciona el dueño principal de la mascota.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notas y Foto -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-journal-text"></i>
+                            Notas y Foto
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label">
+                                {{ form.notes.label }}
+                            </label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.notes.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            <label for="{{ form.photo.id_for_label }}" class="form-label">
+                                {{ form.photo.label }}
+                            </label>
+                            {{ form.photo }}
+                            {% if form.photo.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.photo.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            {% if pet.photo %}
+                                <div class="mt-2">
+                                    <img src="{{ pet.photo.url }}" alt="{{ pet.name }}" class="img-thumbnail" style="max-width: 200px;">
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <!-- Acciones -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-gear"></i>
+                            Acciones
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i>
+                                {{ action }} Mascota
+                            </button>
+                            
+                            {% if pet %}
+                                <a href="{% url 'clients_pets:pet_detail' pet.pk %}" class="btn btn-secondary">
+                                    <i class="bi bi-x-circle"></i>
+                                    Cancelar
+                                </a>
+                            {% else %}
+                                <a href="{% url 'clients_pets:pets_list' %}" class="btn btn-secondary">
+                                    <i class="bi bi-x-circle"></i>
+                                    Cancelar
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Información de ayuda -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-info-circle"></i>
+                            Información
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled small mb-0">
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                Los campos marcados con <span class="text-danger">*</span> son obligatorios
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                El número de chip debe ser único en el sistema
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                Debe proporcionar la fecha de nacimiento o la edad aproximada (años y/o meses)
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                La foto de la mascota es opcional
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

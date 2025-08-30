@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receta Médica - {{ prescription.prescription_number }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1cm;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #333;
+            background: white;
+        }
+        
+        .prescription-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 2px solid #2c3e50;
+            border-radius: 10px;
+            background: white;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .clinic-name {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .clinic-subtitle {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        .prescription-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-top: 10px;
+        }
+        
+        .prescription-number {
+            font-size: 16px;
+            color: #34495e;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+        
+        .info-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            gap: 20px;
+        }
+        
+        .info-block {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .info-title {
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .info-content {
+            color: #34495e;
+        }
+        
+        .info-content p {
+            margin-bottom: 3px;
+        }
+        
+        .medications-section {
+            margin-bottom: 25px;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #bdc3c7;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .medication-item {
+            background: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .medication-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 8px;
+        }
+        
+        .medication-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .detail-item {
+            display: flex;
+        }
+        
+        .detail-label {
+            font-weight: bold;
+            color: #34495e;
+            min-width: 80px;
+        }
+        
+        .detail-value {
+            color: #2c3e50;
+        }
+        
+        .special-instructions {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 4px;
+            padding: 8px;
+            margin-top: 8px;
+            font-style: italic;
+            color: #856404;
+        }
+        
+        .observations {
+            background: #e8f4fd;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #bdc3c7;
+        }
+        
+        .signature-section {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #34495e;
+            margin-top: 40px;
+            padding-top: 5px;
+            font-size: 11px;
+            color: #7f8c8d;
+        }
+        
+        .qr-section {
+            text-align: center;
+            flex: 0 0 120px;
+        }
+        
+        .qr-code {
+            width: 100px;
+            height: 100px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+        }
+        
+        .qr-label {
+            font-size: 10px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        .validity-info {
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .validity-text {
+            color: #c53030;
+            font-weight: bold;
+        }
+        
+        .generated-info {
+            text-align: center;
+            font-size: 10px;
+            color: #7f8c8d;
+            margin-top: 15px;
+        }
+        
+        @media print {
+            .prescription-container {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+            }
+            
+            body {
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="prescription-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="clinic-name">CLÍNICA VETERINARIA KLINEXIA</div>
+            <div class="clinic-subtitle">Medicina Veterinaria Integral</div>
+            <div class="prescription-title">RECETA MÉDICA</div>
+            <div class="prescription-number">N° {{ prescription.prescription_number }}</div>
+        </div>
+
+        <!-- Información del Paciente y Propietario -->
+        <div class="info-section">
+            <div class="info-block">
+                <div class="info-title">
+                    <i class="fas fa-paw"></i> Información del Paciente
+                </div>
+                <div class="info-content">
+                    <p><strong>Nombre:</strong> {{ pet.name }}</p>
+                    <p><strong>Especie:</strong> {{ pet.get_species_display }}</p>
+                    <p><strong>Raza:</strong> {{ pet.breed|default:"No especificada" }}</p>
+                    <p><strong>Edad:</strong> {{ pet.age|default:"No especificada" }}</p>
+                    <p><strong>Peso:</strong> {{ pet.weight|default:"No registrado" }}{% if pet.weight %} kg{% endif %}</p>
+                </div>
+            </div>
+            
+            <div class="info-block">
+                <div class="info-title">
+                    <i class="fas fa-user"></i> Información del Propietario
+                </div>
+                <div class="info-content">
+                    {% if owner %}
+                        <p><strong>Nombre:</strong> {{ owner.get_full_name }}</p>
+                        <p><strong>RUT:</strong> {{ owner.rut }}</p>
+                        <p><strong>Teléfono:</strong> {{ owner.phone|default:"No registrado" }}</p>
+                        <p><strong>Email:</strong> {{ owner.email|default:"No registrado" }}</p>
+                    {% else %}
+                        <p>No hay propietario registrado</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="info-block">
+                <div class="info-title">
+                    <i class="fas fa-user-md"></i> Información del Veterinario
+                </div>
+                <div class="info-content">
+                    <p><strong>Nombre:</strong> {{ prescription.prescribed_by.get_full_name }}</p>
+                    <p><strong>Cargo:</strong> {{ prescription.prescribed_by.role|capfirst }}</p>
+                    <p><strong>Fecha:</strong> {{ prescription.prescription_date|date:"d/m/Y" }}</p>
+                    <p><strong>Hora:</strong> {{ prescription.prescription_date|time:"H:i" }}</p>
+                    <p><strong>Atención N°:</strong> {{ attention.id }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Validez de la Receta -->
+        <div class="validity-info">
+            <div class="validity-text">
+                Válida hasta: {{ prescription.expiry_date|date:"d/m/Y" }}
+                ({{ prescription.validity_days }} días desde la emisión)
+            </div>
+        </div>
+
+        <!-- Medicamentos -->
+        <div class="medications-section">
+            <div class="section-title">
+                <i class="fas fa-pills"></i> Medicamentos Prescritos
+            </div>
+            
+            {% for item in prescription.prescription_items.all %}
+            <div class="medication-item">
+                <div class="medication-name">
+                    {{ forloop.counter }}. {{ item.medication_name }}
+                    {% if item.concentration %}({{ item.concentration }}){% endif %}
+                </div>
+                
+                <div class="medication-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Dosis:</span>
+                        <span class="detail-value">{{ item.dosage }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Frecuencia:</span>
+                        <span class="detail-value">{{ item.frequency }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Duración:</span>
+                        <span class="detail-value">{{ item.duration }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Cantidad:</span>
+                        <span class="detail-value">{{ item.quantity }}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Vía:</span>
+                        <span class="detail-value">{{ item.get_administration_route_display|default:item.administration_route }}</span>
+                    </div>
+                </div>
+                
+                {% if item.special_instructions %}
+                <div class="special-instructions">
+                    <strong>Instrucciones especiales:</strong> {{ item.special_instructions }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Observaciones Generales -->
+        {% if prescription.general_observations %}
+        <div class="observations">
+            <div class="section-title">
+                <i class="fas fa-comment-medical"></i> Observaciones Generales
+            </div>
+            <p>{{ prescription.general_observations }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Footer con Firma y QR -->
+        <div class="footer">
+            <div class="signature-section">
+                <div class="signature-line">
+                    {{ prescription.prescribed_by.get_full_name }}<br>
+                    {{ prescription.prescribed_by.role|capfirst }}<br>
+                    Clínica Veterinaria KlinexIA
+                </div>
+            </div>
+            
+            <div class="qr-section">
+                <img src="data:image/png;base64,{{ qr_code }}" alt="Código QR" class="qr-code">
+                <div class="qr-label">Código de Validación</div>
+            </div>
+        </div>
+
+        <!-- Información de Generación -->
+        <div class="generated-info">
+            Receta generada el {{ generated_date|date:"d/m/Y" }} a las {{ generated_date|time:"H:i" }}<br>
+            Este documento es válido únicamente con el código QR de validación
+        </div>
+    </div>
+
+    <script>
+        // Auto-imprimir al cargar la página
+        window.onload = function() {
+            window.print();
+        };
+    </script>
+</body>
+</html>
+

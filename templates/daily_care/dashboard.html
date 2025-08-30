@@ -1,0 +1,353 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+        transition: transform 0.3s ease;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .task-type-card {
+        border-left: 4px solid;
+        transition: all 0.3s ease;
+    }
+    
+    .task-type-card:hover {
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        transform: translateX(5px);
+    }
+    
+    .alert-item {
+        border-left: 4px solid #ffc107;
+        background: #fff9e6;
+        transition: all 0.3s ease;
+    }
+    
+    .alert-item:hover {
+        background: #fff3cd;
+    }
+    
+    .upcoming-task {
+        border-left: 4px solid #28a745;
+        background: #f8fff9;
+    }
+    
+    .progress-ring {
+        transform: rotate(-90deg);
+    }
+    
+    .progress-ring-circle {
+        transition: stroke-dashoffset 0.35s;
+        transform-origin: 50% 50%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">Control Diario</h1>
+                    <p class="text-muted mb-0">Dashboard de tareas y alertas - {{ today|date:"d/m/Y" }}</p>
+                </div>
+                <div>
+                    <a href="{% url 'daily_care:create_task' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i>Nueva Tarea
+                    </a>
+                    <a href="{% url 'daily_care:dynamic_schedule' %}" class="btn btn-outline-primary ms-2">
+                        <i class="bi bi-calendar3 me-2"></i>Ver Agenda
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas principales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stats-card h-100">
+                <div class="card-body text-center">
+                    <div class="d-flex justify-content-center mb-3">
+                        <svg class="progress-ring" width="80" height="80">
+                            <circle class="progress-ring-circle" stroke="rgba(255,255,255,0.3)" stroke-width="4" 
+                                    fill="transparent" r="36" cx="40" cy="40"/>
+                            <circle class="progress-ring-circle" stroke="white" stroke-width="4" 
+                                    fill="transparent" r="36" cx="40" cy="40"
+                                    stroke-dasharray="226" 
+                                    stroke-dashoffset="{% widthratio pending_tasks total_tasks 226 %}"/>
+                        </svg>
+                        <div class="position-absolute d-flex align-items-center justify-content-center" 
+                             style="width: 80px; height: 80px;">
+                            <span class="h4 mb-0">{{ pending_tasks }}</span>
+                        </div>
+                    </div>
+                    <h6 class="card-title">Tareas Pendientes</h6>
+                    <small class="opacity-75">de {{ total_tasks }} totales</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stats-card h-100" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                <div class="card-body text-center">
+                    <i class="bi bi-check-circle-fill display-4 mb-3"></i>
+                    <h3 class="card-title">{{ completed_tasks }}</h3>
+                    <h6 class="card-subtitle">Completadas</h6>
+                    <small class="opacity-75">{% widthratio completed_tasks total_tasks 100 %}% del total</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stats-card h-100" style="background: linear-gradient(135deg, #dc3545 0%, #fd7e14 100%);">
+                <div class="card-body text-center">
+                    <i class="bi bi-hourglass-split display-4 mb-3"></i>
+                    <h3 class="card-title">{{ overdue_tasks.count }}</h3>
+                    <h6 class="card-subtitle">Atrasadas</h6>
+                    <small class="opacity-75">Requieren atención</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stats-card h-100" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <div class="card-body text-center">
+                    <i class="bi bi-bell-fill display-4 mb-3"></i>
+                    <h3 class="card-title">{{ unread_alerts.count }}</h3>
+                    <h6 class="card-subtitle">Alertas</h6>
+                    <small class="opacity-75">Sin leer</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Tareas próximas a vencer -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-clock me-2"></i>Tareas Próximas a Vencer
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_tasks %}
+                        <div class="list-group list-group-flush">
+                            {% for task in upcoming_tasks %}
+                            <div class="list-group-item upcoming-task border-0 mb-2 rounded">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">{{ task.title }}</h6>
+                                        <p class="mb-1 text-muted">
+                                            <i class="bi bi-heart-fill me-1" style="color: {{ task.task_type.color }};"></i>
+                                            {{ task.pet.name }} - {{ task.task_type.name }}
+                                        </p>
+                                        <small class="text-muted">
+                                            <i class="bi bi-clock me-1"></i>{{ task.scheduled_time }}
+                                            {% if task.assigned_to %}
+                                                | <i class="bi bi-person me-1"></i>{{ task.assigned_to.get_full_name }}
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge bg-warning text-dark">
+                                            {{ task.get_priority_display }}
+                                        </span>
+                                        <div class="mt-1">
+                                            <a href="{% url 'daily_care:task_detail' task.id %}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                Ver
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-check-circle text-success display-4"></i>
+                            <p class="mt-3 text-muted">No hay tareas próximas a vencer</p>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <a href="{% url 'daily_care:daily_schedule' %}" class="btn btn-sm btn-outline-primary">
+                        Ver agenda completa
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alertas recientes -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-bell me-2"></i>Alertas Recientes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if unread_alerts %}
+                        <div class="list-group list-group-flush">
+                            {% for alert in unread_alerts %}
+                            <div class="list-group-item alert-item border-0 mb-2 rounded">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-1">
+                                            <i class="bi bi-{{ alert.alert_type|default:'info' }}-circle me-1"></i>
+                                            {{ alert.get_alert_type_display }}
+                                        </h6>
+                                        <p class="mb-1">{{ alert.message }}</p>
+                                        <small class="text-muted">
+                                            <i class="bi bi-clock me-1"></i>{{ alert.created_at|timesince }} atrás
+                                        </small>
+                                    </div>
+                                    <div class="text-end">
+                                        <button class="btn btn-sm btn-outline-success mark-alert-read" 
+                                                data-alert-id="{{ alert.id }}">
+                                            <i class="bi bi-check"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger ms-1 dismiss-alert" 
+                                                data-alert-id="{{ alert.id }}">
+                                            <i class="bi bi-x"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-check-circle text-success display-4"></i>
+                            <p class="mt-3 text-muted">No hay alertas pendientes</p>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">                <a href="{% url 'daily_care:alerts' %}" class="btn btn-sm btn-outline-primary">
+                    Ver todas las alertas
+                </a>             </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tareas por tipo -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-pie-chart me-2"></i>Tareas por Tipo (Hoy)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for task_type in tasks_by_type %}
+                        <div class="col-md-3 mb-3">
+                            <div class="card task-type-card h-100" style="border-left-color: {{ task_type.color }};">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-{{ task_type.icon }} display-4 mb-3" 
+                                       style="color: {{ task_type.color }};"></i>
+                                    <h5 class="card-title">{{ task_type.name }}</h5>
+                                    <h3 class="text-primary">{{ task_type.task_count }}</h3>
+                                    <small class="text-muted">tareas programadas</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12">
+                            <div class="text-center py-4">
+                                <i class="bi bi-inbox text-muted display-4"></i>
+                                <p class="mt-3 text-muted">No hay tipos de tareas configurados</p>
+                                <a href="{% url 'daily_care:task_types_management' %}" class="btn btn-primary">
+                                    Gestionar Tipos
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Manejar marcado de alertas como leídas
+    document.querySelectorAll('.mark-alert-read').forEach(button => {
+        button.addEventListener('click', function() {
+            const alertId = this.dataset.alertId;
+            
+            fetch(`/daily-care/alerts/${alertId}/read/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    this.closest('.alert-item').style.opacity = '0.5';
+                    this.disabled = true;
+                    this.innerHTML = '<i class="bi bi-check-circle"></i>';
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+
+    // Manejar descarte de alertas
+    document.querySelectorAll('.dismiss-alert').forEach(button => {
+        button.addEventListener('click', function() {
+            const alertId = this.dataset.alertId;
+            
+            fetch(`/daily-care/alerts/${alertId}/dismiss/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    this.closest('.alert-item').remove();
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+
+    // Actualizar estadísticas cada 30 segundos
+    setInterval(function() {
+        fetch('/daily-care/api/dashboard-stats/')
+            .then(response => response.json())
+            .then(data => {
+                // Actualizar contadores
+                document.querySelector('.stats-card:nth-child(1) .h4').textContent = data.pending_tasks;
+                document.querySelector('.stats-card:nth-child(2) .h3').textContent = data.completed_tasks;
+                document.querySelector('.stats-card:nth-child(3) .h3').textContent = data.overdue_tasks;
+                document.querySelector('.stats-card:nth-child(4) .h3').textContent = data.unread_alerts_count;
+            })
+            .catch(error => console.error('Error updating stats:', error));
+    }, 30000);
+});
+</script>
+{% endblock %}
+

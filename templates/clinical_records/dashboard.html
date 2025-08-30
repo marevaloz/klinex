@@ -1,0 +1,252 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard Clínico{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-heart-pulse"></i>
+                        Dashboard Clínico
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Gestión de fichas clínicas y atenciones médicas.
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'clinical_records:attention_create' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i>
+                        Nueva Atención
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas principales -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Atenciones
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_attentions }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-clipboard-data fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Atenciones Hoy
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ today_attentions }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-calendar-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Atenciones Pendientes
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_attentions }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-clock-history fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Plantillas Vitales
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                <a href="{% url 'clinical_records:vital_signs_templates_list' %}" class="text-decoration-none">
+                                    Ver Plantillas
+                                </a>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-file-medical fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Atenciones recientes -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Atenciones Recientes</h6>
+                    <a href="{% url 'clinical_records:attentions_list' %}" class="btn btn-sm btn-primary">
+                        Ver Todas
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if recent_attentions %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Mascota</th>
+                                    <th>Tipo</th>
+                                    <th>Veterinario</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attention in recent_attentions %}
+                                <tr>
+                                    <td>{{ attention.date|date:"d/m/Y" }}</td>
+                                    <td>
+                                        <a href="{% url 'clinical_records:attention_detail' attention.pk %}">
+                                            {{ attention.pet.name }}
+                                        </a>
+                                    </td>
+                                    <td>{{ attention.get_attention_type_display }}</td>
+                                    <td>{{ attention.veterinarian.get_full_name|default:"N/A" }}</td>
+                                    <td>
+                                        <span class="badge badge-{% if attention.status == 'completed' %}success{% elif attention.status == 'pending' %}warning{% else %}secondary{% endif %}">
+                                            {{ attention.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'clinical_records:attention_detail' attention.pk %}" class="btn btn-info btn-sm">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info" role="alert">
+                        No hay atenciones registradas aún.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Estadísticas por tipo y estado -->
+        <div class="col-lg-4 mb-4">
+            <!-- Atenciones por tipo -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Atenciones por Tipo</h6>
+                </div>
+                <div class="card-body">
+                    {% if attention_types %}
+                    {% for type_stat in attention_types %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small">{{ type_stat.attention_type|capfirst }}</span>
+                        <span class="badge badge-primary">{{ type_stat.count }}</span>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted small">No hay datos disponibles</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Atenciones por estado -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Atenciones por Estado</h6>
+                </div>
+                <div class="card-body">
+                    {% if attention_status %}
+                    {% for status_stat in attention_status %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small">{{ status_stat.status|capfirst }}</span>
+                        <span class="badge badge-{% if status_stat.status == 'completed' %}success{% elif status_stat.status == 'pending' %}warning{% else %}secondary{% endif %}">
+                            {{ status_stat.count }}
+                        </span>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted small">No hay datos disponibles</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accesos rápidos -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Accesos Rápidos</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'clinical_records:attentions_list' %}" class="btn btn-outline-primary btn-block">
+                                <i class="bi bi-list-ul"></i>
+                                Ver Todas las Atenciones
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'clinical_records:attention_create' %}" class="btn btn-outline-success btn-block">
+                                <i class="bi bi-plus-circle"></i>
+                                Nueva Atención
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'clinical_records:vital_signs_templates_list' %}" class="btn btn-outline-info btn-block">
+                                <i class="bi bi-file-medical"></i>
+                                Plantillas Vitales
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{% url 'clients_pets:pets_list' %}" class="btn btn-outline-warning btn-block">
+                                <i class="bi bi-search"></i>
+                                Buscar Mascota
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

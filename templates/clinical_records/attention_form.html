@@ -1,0 +1,443 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-plus-circle"></i>
+                        {{ action }} Atención Médica
+                    </h1>
+                    <p class="text-muted mb-0">
+                        {% if attention %}
+                            Editando atención de {{ attention.pet.name }} del {{ attention.date|date:"d/m/Y" }}
+                        {% else %}
+                            Registrar una nueva atención médica
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if attention %}
+                        <a href="{% url 'clinical_records:attention_detail' attention.pk %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Volver a la Atención
+                        </a>
+                    {% else %}
+                        <a href="{% url 'clinical_records:attentions_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Volver a Lista
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Información básica -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-info-circle"></i>
+                            Información General
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.pet.id_for_label }}" class="form-label">
+                                        {{ form.pet.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.pet }}
+                                    {% if form.pet.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.pet.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.attention_type.id_for_label }}" class="form-label">
+                                        {{ form.attention_type.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.attention_type }}
+                                    {% if form.attention_type.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.attention_type.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.date_time.id_for_label }}" class="form-label">
+                                        {{ form.date_time.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.date_time }}
+                                    {% if form.date_time.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.date_time.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.status.id_for_label }}" class="form-label">
+                                        {{ form.status.label }}
+                                    </label>
+                                    {{ form.status }}
+                                    {% if form.status.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.status.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.veterinarian.id_for_label }}" class="form-label">
+                                        {{ form.veterinarian.label }}
+                                    </label>
+                                    {{ form.veterinarian }}
+                                    {% if form.veterinarian.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.veterinarian.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Campo Motivo de Consulta -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mb-3">
+                                    <label for="{{ form.reason.id_for_label }}" class="form-label">
+                                        {{ form.reason.label }} <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.reason }}
+                                    {% if form.reason.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.reason.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Anamnesis y Examen Físico -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-clipboard-pulse"></i>
+                            Anamnesis y Examen Físico
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="{{ form.anamnesis.id_for_label }}" class="form-label">
+                                {{ form.anamnesis.label }}
+                            </label>
+                            {{ form.anamnesis }}
+                            {% if form.anamnesis.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.anamnesis.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.physical_examination.id_for_label }}" class="form-label">
+                                {{ form.physical_examination.label }}
+                            </label>
+                            {{ form.physical_examination }}
+                            {% if form.physical_examination.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.physical_examination.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Signos Vitales y Mediciones -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="bi bi-heart-pulse"></i>
+                            Signos Vitales y Mediciones
+                        </h6>
+                        {% if attention %}
+                            <div>
+                                <a href="{% url 'clinical_records:attention_vital_signs' attention.id %}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-plus-circle me-1"></i>Registrar Signos Vitales
+                                </a>
+                                {% if attention.has_vital_signs %}
+                                    <a href="{% url 'clinical_records:attention_vital_signs_view' attention.id %}" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-eye me-1"></i>Ver Registrados
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        {% if attention and attention.has_vital_signs %}
+                            {% with vital_signs_summary=attention.get_vital_signs_summary %}
+                                <div class="alert alert-info">
+                                    <i class="bi bi-info-circle me-2"></i>
+                                    <strong>Signos vitales registrados:</strong> {{ vital_signs_summary.total }} parámetros
+                                    {% if vital_signs_summary.abnormal > 0 %}
+                                        <span class="badge bg-warning ms-2">{{ vital_signs_summary.abnormal }} fuera de rango normal</span>
+                                    {% endif %}
+                                </div>
+                            {% endwith %}
+                        {% elif attention %}
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                No se han registrado signos vitales para esta atención.
+                                <a href="{% url 'clinical_records:attention_vital_signs' attention.id %}" class="alert-link">
+                                    Registrar ahora
+                                </a>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Los signos vitales se pueden registrar después de crear la atención.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.temperature.id_for_label }}" class="form-label">
+                                        {{ form.temperature.label }}
+                                    </label>
+                                    {{ form.temperature }}
+                                    {% if form.temperature.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.temperature.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="{{ form.next_appointment.id_for_label }}" class="form-label">
+                                        {{ form.next_appointment.label }}
+                                    </label>
+                                    {{ form.next_appointment }}
+                                    {% if form.next_appointment.errors %}
+                                        <div class="text-danger small">
+                                            {% for error in form.next_appointment.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.vital_signs.id_for_label }}" class="form-label">
+                                {{ form.vital_signs.label }}
+                            </label>
+                            {{ form.vital_signs }}
+                            {% if form.vital_signs.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.vital_signs.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="alert alert-info alert-dismissible alert-persistent" role="alert">
+                                <i class="bi bi-info-circle me-2"></i>
+                                <strong>Información sobre signos vitales:</strong> Puede ingresar los signos vitales en formato JSON o texto libre. Los signos vitales también se pueden registrar después de crear la atención usando el módulo especializado.
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diagnóstico y Tratamiento -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-prescription2"></i>
+                            Diagnóstico y Tratamiento
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="{{ form.diagnosis.id_for_label }}" class="form-label">
+                                {{ form.diagnosis.label }}
+                            </label>
+                            {{ form.diagnosis }}
+                            {% if form.diagnosis.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.diagnosis.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.treatment.id_for_label }}" class="form-label">
+                                {{ form.treatment.label }}
+                            </label>
+                            {{ form.treatment }}
+                            {% if form.treatment.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.treatment.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.observations.id_for_label }}" class="form-label">
+                                {{ form.observations.label }}
+                            </label>
+                            {{ form.observations }}
+                            {% if form.observations.errors %}
+                                <div class="text-danger small">
+                                    {% for error in form.observations.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <!-- Acciones -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-gear"></i>
+                            Acciones
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i>
+                                {{ action }} Atención
+                            </button>
+                            
+                            {% if attention %}
+                                <a href="{% url 'clinical_records:attention_detail' attention.pk %}" class="btn btn-secondary">
+                                    <i class="bi bi-x-circle"></i>
+                                    Cancelar
+                                </a>
+                            {% else %}
+                                <a href="{% url 'clinical_records:attentions_list' %}" class="btn btn-secondary">
+                                    <i class="bi bi-x-circle"></i>
+                                    Cancelar
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Información de ayuda -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="bi bi-info-circle"></i>
+                            Información
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled small mb-0">
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                Los campos marcados con <span class="text-danger">*</span> son obligatorios
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                La fecha de atención no puede ser futura
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                Los signos vitales pueden ingresarse en formato JSON o texto libre
+                            </li>
+                            <li class="mb-2">
+                                <i class="bi bi-check-circle text-success"></i>
+                                Si no se especifica veterinario, se asignará automáticamente
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-cargar plantilla de signos vitales según la especie de la mascota
+    const petSelect = document.getElementById('{{ form.pet.id_for_label }}');
+    const vitalSignsTextarea = document.getElementById('{{ form.vital_signs.id_for_label }}');
+    
+    if (petSelect && vitalSignsTextarea) {
+        petSelect.addEventListener('change', function() {
+            const petId = this.value;
+            if (petId) {
+                // Aquí podrías hacer una llamada AJAX para obtener la especie de la mascota
+                // y cargar la plantilla de signos vitales correspondiente
+                console.log('Mascota seleccionada:', petId);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,484 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Ficha de Evolución Intrahospitalaria - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .evolution-dashboard {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px 0;
+    }
+    
+    .dashboard-header {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(10px);
+    }
+    
+    .dashboard-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 10px;
+    }
+    
+    .dashboard-subtitle {
+        color: #718096;
+        font-size: 1.1rem;
+    }
+    
+    .attention-card {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        transition: all 0.3s ease;
+        border-left: 5px solid #4299e1;
+    }
+    
+    .attention-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    }
+    
+    .patient-info {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .patient-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-right: 15px;
+    }
+    
+    .patient-name {
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #2d3748;
+        margin: 0;
+    }
+    
+    .patient-species {
+        color: #718096;
+        font-size: 0.9rem;
+    }
+    
+    .attention-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .detail-item {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        background: #f7fafc;
+        border-radius: 8px;
+    }
+    
+    .detail-icon {
+        width: 20px;
+        height: 20px;
+        margin-right: 10px;
+        color: #4299e1;
+    }
+    
+    .detail-label {
+        font-weight: 500;
+        color: #4a5568;
+        margin-right: 5px;
+    }
+    
+    .detail-value {
+        color: #2d3748;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .btn-evolution {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-evolution:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .btn-print {
+        background: linear-gradient(135deg, #48bb78, #38a169);
+        color: white;
+    }
+    
+    .btn-print:hover {
+        box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+    }
+    
+    .new-attention-btn {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        font-size: 1.5rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        transition: all 0.3s ease;
+        z-index: 1000;
+    }
+    
+    .new-attention-btn:hover {
+        transform: scale(1.1);
+        box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+    }
+    
+    .modal-content {
+        border-radius: 15px;
+        border: none;
+    }
+    
+    .modal-header {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border-radius: 15px 15px 0 0;
+    }
+    
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 2px solid #e2e8f0;
+        padding: 12px 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 15px;
+        backdrop-filter: blur(10px);
+    }
+    
+    .empty-state-icon {
+        font-size: 4rem;
+        color: #cbd5e0;
+        margin-bottom: 20px;
+    }
+    
+    .empty-state-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 10px;
+    }
+    
+    .empty-state-text {
+        color: #718096;
+        margin-bottom: 30px;
+    }
+    
+    .view-toggle {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 0.5rem;
+        color: white;
+        padding: 0.5rem 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .view-toggle:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="evolution-dashboard">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="dashboard-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="dashboard-title">
+                        <i class="bi bi-clipboard2-pulse me-3"></i>
+                        Ficha de Evolución Intrahospitalaria
+                    </h1>
+                    <p class="dashboard-subtitle">
+                        Gestiona y monitorea la evolución clínica de pacientes hospitalizados
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="{% url 'daily_care:evolution_dashboard_table' %}" class="btn view-toggle">
+                            <i class="bi bi-table me-2"></i>
+                            Vista Tabla
+                        </a>
+                        <button class="btn btn-evolution" data-bs-toggle="modal" data-bs-target="#newAttentionModal">
+                            <i class="bi bi-plus-circle me-2"></i>
+                            Nueva Atención
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Atenciones Activas -->
+        <div class="row">
+            {% if user_attentions %}
+                {% for attention in user_attentions %}
+                <div class="col-lg-6 col-xl-4">
+                    <div class="attention-card">
+                        <div class="patient-info">
+                            <div class="patient-avatar">
+                                {{ attention.patient.name|first|upper }}
+                            </div>
+                            <div>
+                                <h3 class="patient-name">{{ attention.patient.name }}</h3>
+                                <p class="patient-species">{{ attention.patient.species }} - {{ attention.patient.breed }}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="attention-details">
+                            <div class="detail-item">
+                                <i class="bi bi-hospital detail-icon"></i>
+                                <span class="detail-label">Clínica:</span>
+                                <span class="detail-value">{{ attention.clinic.name }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="bi bi-person-badge detail-icon"></i>
+                                <span class="detail-label">Veterinario:</span>
+                                <span class="detail-value">{{ attention.veterinarian.get_full_name }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="bi bi-person-gear detail-icon"></i>
+                                <span class="detail-label">Técnico:</span>
+                                <span class="detail-value">{{ attention.technician.get_full_name }}</span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="bi bi-calendar-event detail-icon"></i>
+                                <span class="detail-label">Inicio:</span>
+                                <span class="detail-value">{{ attention.start_date|date:"d/m/Y H:i" }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="action-buttons">
+                <a href="{% url 'daily_care:evolution_sheet' attention.id %}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-eye me-1"></i>
+                    Ver Ficha
+                </a>
+                <a href="{% url 'daily_care:evolution_sheet_print' attention.id %}" class="btn btn-outline-secondary btn-sm" target="_blank">
+                                <i class="bi bi-printer me-1"></i>
+                                Imprimir
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">
+                            <i class="bi bi-clipboard2-x"></i>
+                        </div>
+                        <h3 class="empty-state-title">No hay atenciones activas</h3>
+                        <p class="empty-state-text">
+                            Comienza creando una nueva atención hospitalaria para un paciente
+                        </p>
+                        <button class="btn btn-evolution" data-bs-toggle="modal" data-bs-target="#newAttentionModal">
+                            <i class="bi bi-plus-circle me-2"></i>
+                            Crear Primera Atención
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Botón flotante para nueva atención -->
+    <button class="new-attention-btn" data-bs-toggle="modal" data-bs-target="#newAttentionModal" title="Nueva Atención">
+        <i class="bi bi-plus"></i>
+    </button>
+</div>
+
+<!-- Modal para Nueva Atención -->
+<div class="modal fade" id="newAttentionModal" tabindex="-1" aria-labelledby="newAttentionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newAttentionModalLabel">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Agregar Nueva Atención
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="newAttentionForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="clinic" class="form-label">Clínica *</label>
+                                <select class="form-select" id="clinic" name="clinic_id" required>
+                                    <option value="">Seleccione Clínica</option>
+                                    {% for clinic in clinics %}
+                                    <option value="{{ clinic.id }}">{{ clinic.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="patient" class="form-label">Paciente *</label>
+                                <select class="form-select" id="patient" name="patient_id" required>
+                                    <option value="">Seleccione Paciente</option>
+                                    {% for pet in pets %}
+                                    <option value="{{ pet.id }}">{{ pet.name }} ({{ pet.species }} - {{ pet.get_primary_owner.get_full_name }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="veterinarian" class="form-label">Veterinario *</label>
+                                <select class="form-select" id="veterinarian" name="veterinarian_id" required>
+                                    <option value="">Seleccione Veterinario</option>
+                                    {% for vet in veterinarians %}
+                                    <option value="{{ vet.id }}">{{ vet.get_full_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="technician" class="form-label">Técnico *</label>
+                                <select class="form-select" id="technician" name="technician_id" required>
+                                    <option value="">Seleccione Técnico</option>
+                                    {% for tech in technicians %}
+                                    <option value="{{ tech.id }}">{{ tech.get_full_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-evolution" id="submitAttention">
+                    <i class="bi bi-check-circle me-2"></i>
+                    Crear Atención
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const submitBtn = document.getElementById('submitAttention');
+    const form = document.getElementById('newAttentionForm');
+    
+    submitBtn.addEventListener('click', function() {
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        
+        // Validar campos requeridos
+        const requiredFields = ['clinic_id', 'patient_id', 'veterinarian_id', 'technician_id'];
+        let isValid = true;
+        
+        requiredFields.forEach(field => {
+            if (!data[field]) {
+                isValid = false;
+                document.querySelector(`[name="${field}"]`).classList.add('is-invalid');
+            } else {
+                document.querySelector(`[name="${field}"]`).classList.remove('is-invalid');
+            }
+        });
+        
+        if (!isValid) {
+            alert('Por favor complete todos los campos requeridos');
+            return;
+        }
+        
+        // Deshabilitar botón durante el envío
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>Creando...';
+        
+        // Enviar datos
+        fetch('{% url "daily_care:create_attention_api" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                // Cerrar modal y recargar página
+                const modal = bootstrap.Modal.getInstance(document.getElementById('newAttentionModal'));
+                modal.hide();
+                location.reload();
+            } else {
+                alert('Error: ' + result.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al crear la atención');
+        })
+        .finally(() => {
+            // Rehabilitar botón
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Crear Atención';
+        });
+    });
+});
+</script>
+{% endblock %}
+

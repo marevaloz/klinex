@@ -1,0 +1,278 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-person-circle"></i>
+                    Mi Perfil
+                </h1>
+                <a href="{% url 'accounts:edit_profile' %}" class="btn btn-primary">
+                    <i class="bi bi-pencil"></i>
+                    Editar Perfil
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <!-- Información básica del usuario -->
+            <div class="card">
+                <div class="card-body text-center">
+                    {% if profile.avatar %}
+                        <img src="{{ profile.avatar.url }}" alt="Avatar" class="rounded-circle mb-3" width="120" height="120" style="object-fit: cover;">
+                    {% else %}
+                        <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 120px; height: 120px;">
+                            <i class="bi bi-person-fill text-white" style="font-size: 3rem;"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <h4 class="card-title">{{ user.get_full_name }}</h4>
+                    <p class="card-text">
+                        <span class="badge bg-primary">{{ user.get_role_display }}</span>
+                    </p>
+                    
+                    {% if user.specialty %}
+                        <p class="text-muted">
+                            <i class="bi bi-award"></i>
+                            {{ user.specialty }}
+                        </p>
+                    {% endif %}
+                    
+                    {% if user.professional_license %}
+                        <p class="text-muted small">
+                            <i class="bi bi-card-text"></i>
+                            Licencia: {{ user.professional_license }}
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Acciones rápidas -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-gear"></i>
+                        Configuración
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil"></i>
+                            Editar Perfil
+                        </a>
+                        <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-warning btn-sm">
+                            <i class="bi bi-key"></i>
+                            Cambiar Contraseña
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <!-- Información detallada -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        Información Personal
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Usuario</label>
+                                <p class="mb-0">{{ user.username }}</p>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Email</label>
+                                <p class="mb-0">
+                                    {% if user.email %}
+                                        <i class="bi bi-envelope"></i>
+                                        {{ user.email }}
+                                    {% else %}
+                                        <span class="text-muted">No especificado</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Teléfono</label>
+                                <p class="mb-0">
+                                    {% if user.phone %}
+                                        <i class="bi bi-telephone"></i>
+                                        {{ user.phone }}
+                                    {% else %}
+                                        <span class="text-muted">No especificado</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Rol</label>
+                                <p class="mb-0">
+                                    <span class="badge bg-primary">{{ user.get_role_display }}</span>
+                                </p>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Miembro desde</label>
+                                <p class="mb-0">
+                                    <i class="bi bi-calendar"></i>
+                                    {{ user.date_joined|date:"d/m/Y" }}
+                                </p>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label text-muted">Último acceso</label>
+                                <p class="mb-0">
+                                    <i class="bi bi-clock"></i>
+                                    {% if user.last_login %}
+                                        {{ user.last_login|date:"d/m/Y H:i" }}
+                                    {% else %}
+                                        Nunca
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Información adicional del perfil -->
+            {% if profile %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-person-lines-fill"></i>
+                        Información Adicional
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if profile.bio %}
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Biografía</label>
+                            <p class="mb-0">{{ profile.bio }}</p>
+                        </div>
+                    {% endif %}
+                    
+                    {% if profile.address %}
+                        <div class="mb-3">
+                            <label class="form-label text-muted">Dirección</label>
+                            <p class="mb-0">
+                                <i class="bi bi-geo-alt"></i>
+                                {{ profile.address }}
+                            </p>
+                        </div>
+                    {% endif %}
+                    
+                    {% if profile.emergency_contact %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label text-muted">Contacto de Emergencia</label>
+                                    <p class="mb-0">
+                                        <i class="bi bi-person-exclamation"></i>
+                                        {{ profile.emergency_contact }}
+                                    </p>
+                                </div>
+                            </div>
+                            {% if profile.emergency_phone %}
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label text-muted">Teléfono de Emergencia</label>
+                                    <p class="mb-0">
+                                        <i class="bi bi-telephone-fill"></i>
+                                        {{ profile.emergency_phone }}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    
+                    {% if not profile.bio and not profile.address and not profile.emergency_contact %}
+                        <div class="text-center text-muted">
+                            <i class="bi bi-info-circle"></i>
+                            No hay información adicional disponible.
+                            <a href="{% url 'accounts:edit_profile' %}">Edita tu perfil</a> para agregar más detalles.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Permisos y capacidades -->
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="bi bi-shield-check"></i>
+                        Permisos y Accesos
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                {% if user.can_access_clinical_records %}
+                                    <li class="text-success">
+                                        <i class="bi bi-check-circle"></i>
+                                        Acceso a registros clínicos
+                                    </li>
+                                {% else %}
+                                    <li class="text-muted">
+                                        <i class="bi bi-x-circle"></i>
+                                        Sin acceso a registros clínicos
+                                    </li>
+                                {% endif %}
+                                
+                                {% if user.can_manage_products %}
+                                    <li class="text-success">
+                                        <i class="bi bi-check-circle"></i>
+                                        Gestión de productos
+                                    </li>
+                                {% else %}
+                                    <li class="text-muted">
+                                        <i class="bi bi-x-circle"></i>
+                                        Sin gestión de productos
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                {% if user.is_admin %}
+                                    <li class="text-success">
+                                        <i class="bi bi-check-circle"></i>
+                                        Administrador del sistema
+                                    </li>
+                                {% endif %}
+                                
+                                {% if user.is_veterinarian %}
+                                    <li class="text-success">
+                                        <i class="bi bi-check-circle"></i>
+                                        Veterinario certificado
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

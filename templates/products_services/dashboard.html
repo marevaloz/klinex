@@ -1,0 +1,277 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Productos y Servicios - Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-shop"></i>
+                        Productos y Servicios
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Gestión comercial y de inventario de la veterinaria.
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'products_services:product_create' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i>
+                        Nuevo Producto
+                    </a>
+                    <a href="{% url 'products_services:service_create' %}" class="btn btn-success">
+                        <i class="bi bi-plus-circle"></i>
+                        Nuevo Servicio
+                    </a>
+                    <a href="{% url 'products_services:sale_create' %}" class="btn btn-warning">
+                        <i class="bi bi-cart-plus"></i>
+                        Nueva Venta
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas principales -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Productos
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_products }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-box-seam fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Servicios
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_services }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-gear fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Ventas Completadas
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_sales }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-cart-check fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Productos con Bajo Stock
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ low_stock_products.count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-exclamation-triangle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Accesos rápidos -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Accesos Rápidos</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <a href="{% url 'products_services:products_list' %}" class="btn btn-outline-primary btn-block">
+                                <i class="bi bi-box-seam"></i>
+                                Gestionar Productos
+                            </a>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <a href="{% url 'products_services:services_list' %}" class="btn btn-outline-success btn-block">
+                                <i class="bi bi-gear"></i>
+                                Gestionar Servicios
+                            </a>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <a href="{% url 'products_services:sales_list' %}" class="btn btn-outline-info btn-block">
+                                <i class="bi bi-cart"></i>
+                                Ver Ventas
+                            </a>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <a href="{% url 'products_services:prescription_create' %}" class="btn btn-outline-warning btn-block">
+                                <i class="bi bi-file-medical"></i>
+                                Nueva Receta
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Productos con bajo stock -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-warning">Productos con Bajo Stock</h6>
+                </div>
+                <div class="card-body">
+                    {% if low_stock_products %}
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th>Stock</th>
+                                        <th>Mínimo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for product in low_stock_products %}
+                                        <tr>
+                                            <td>
+                                                <a href="{% url 'products_services:product_detail' product.pk %}">
+                                                    {{ product.name }}
+                                                </a>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-warning">{{ product.stock_quantity }}</span>
+                                            </td>
+                                            <td>{{ product.min_stock_level }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">No hay productos con bajo stock.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Productos más vendidos -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Productos Más Vendidos</h6>
+                </div>
+                <div class="card-body">
+                    {% if top_products %}
+                        <ul class="list-group list-group-flush">
+                            {% for product in top_products %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <a href="{% url 'products_services:product_detail' product.pk %}">
+                                        {{ product.name }}
+                                    </a>
+                                    <span class="badge bg-primary rounded-pill">{{ product.total_sold|default:0 }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted">No hay datos de ventas de productos.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Servicios más solicitados -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">Servicios Más Solicitados</h6>
+                </div>
+                <div class="card-body">
+                    {% if top_services %}
+                        <ul class="list-group list-group-flush">
+                            {% for service in top_services %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <a href="{% url 'products_services:service_detail' service.pk %}">
+                                        {{ service.name }}
+                                    </a>
+                                    <span class="badge bg-success rounded-pill">{{ service.total_sold|default:0 }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted">No hay datos de ventas de servicios.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Ventas recientes -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-info">Ventas Recientes</h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_sales %}
+                        <ul class="list-group list-group-flush">
+                            {% for sale in recent_sales %}
+                                <li class="list-group-item">
+                                    <div class="d-flex justify-content-between">
+                                        <a href="{% url 'products_services:sale_detail' sale.pk %}">
+                                            #{{ sale.invoice_number }}
+                                        </a>
+                                        <small class="text-muted">{{ sale.date|date:"d/m/Y" }}</small>
+                                    </div>
+                                    <small class="text-muted">
+                                        {{ sale.customer.get_full_name }}
+                                        {% if sale.pet %} - {{ sale.pet.name }}{% endif %}
+                                    </small>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted">No hay ventas recientes.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

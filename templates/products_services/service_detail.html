@@ -1,0 +1,132 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-card .card-header {
+        background-color: #f8f9fc;
+        border-bottom: 1px solid #e3e6f0;
+    }
+    .detail-card .card-body {
+        padding: 1.25rem;
+    }
+    .detail-item {
+        margin-bottom: 10px;
+    }
+    .detail-item strong {
+        color: #5a5c69;
+    }
+    .recent-sales-table th, .recent-sales-table td {
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">{{ title }}</h1>
+        <div class="d-flex">
+            <a href="{% url 'products_services:service_edit' service.pk %}" class="btn btn-warning btn-sm shadow-sm me-2">
+                <i class="bi bi-pencil-square me-1"></i> Editar Servicio
+            </a>
+            <a href="{% url 'products_services:service_delete' service.pk %}" class="btn btn-danger btn-sm shadow-sm">
+                <i class="bi bi-trash me-1"></i> Eliminar Servicio
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card shadow mb-4 detail-card">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Información del Servicio</h6>
+                </div>
+                <div class="card-body">
+                    <div class="detail-item">
+                        <strong>Nombre:</strong> {{ service.name }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Categoría:</strong> {{ service.category.name }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Precio:</strong> ${{ service.price|floatformat:2 }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Duración Estimada:</strong> {% if service.duration_minutes %}{{ service.duration_minutes }} minutos{% else %}N/A{% endif %}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Requiere Cita:</strong> {% if service.requires_appointment %}Sí{% else %}No{% endif %}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Requiere Veterinario:</strong> {% if service.requires_veterinarian %}Sí{% else %}No{% endif %}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Activo:</strong> {% if service.is_active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-danger">No</span>{% endif %}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Descripción:</strong> {% if service.description %}{{ service.description }}{% else %}N/A{% endif %}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Notas:</strong> {% if service.notes %}{{ service.notes }}{% else %}N/A{% endif %}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Creado el:</strong> {{ service.created_at|date:"d/m/Y H:i" }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Última Actualización:</strong> {{ service.updated_at|date:"d/m/Y H:i" }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Últimas Ventas del Servicio</h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_sales %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered recent-sales-table" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Venta #</th>
+                                    <th>Fecha</th>
+                                    <th>Cantidad</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in recent_sales %}
+                                <tr>
+                                    <td><a href="{% url 'products_services:sale_detail' item.sale.pk %}">{{ item.sale.sale_number }}</a></td>
+                                    <td>{{ item.sale.sale_date|date:"d/m/Y" }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>${{ item.total|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info text-center" role="alert">
+                        No hay ventas recientes para este servicio.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{% url 'products_services:services_list' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Volver a la Lista de Servicios
+        </a>
+    </div>
+
+</div>
+{% endblock %}
+

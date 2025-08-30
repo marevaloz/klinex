@@ -1,0 +1,667 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% load daily_care_filters %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .alerts-header {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        color: white;
+        border-radius: 15px 15px 0 0;
+    }
+    
+    .alert-card {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        border-left: 4px solid;
+        transition: all 0.3s ease;
+        margin-bottom: 15px;
+    }
+    
+    .alert-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    
+    .alert-card.critical {
+        border-left-color: #dc3545;
+        background: #fff5f5;
+    }
+    
+    .alert-card.warning {
+        border-left-color: #ffc107;
+        background: #fffbf0;
+    }
+    
+    .alert-card.info {
+        border-left-color: #17a2b8;
+        background: #f0f9ff;
+    }
+    
+    .alert-card.success {
+        border-left-color: #28a745;
+        background: #f0fff4;
+    }
+    
+    .alert-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2em;
+    }
+    
+    .alert-icon.critical {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .alert-icon.warning {
+        background: #ffc107;
+        color: white;
+    }
+    
+    .alert-icon.info {
+        background: #17a2b8;
+        color: white;
+    }
+    
+    .alert-icon.success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .time-remaining {
+        font-weight: bold;
+        font-size: 1.1em;
+    }
+    
+    .time-remaining.critical {
+        color: #dc3545;
+    }
+    
+    .time-remaining.warning {
+        color: #ffc107;
+    }
+    
+    .time-remaining.info {
+        color: #17a2b8;
+    }
+    
+    .alert-filters {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .alert-summary {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .pulse {
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.7; }
+        100% { opacity: 1; }
+    }
+    
+    .notification-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: #dc3545;
+        color: white;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        font-size: 0.7em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alerts-header p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-0">
+                            <i class="bi bi-bell me-2"></i>Alertas y Notificaciones
+                        </h1>
+                        <p class="mb-0 opacity-75">
+                            Monitoreo de tareas próximas a vencer y notificaciones importantes
+                        </p>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline-light me-2" onclick="markAllAsRead()">
+                            <i class="bi bi-check-all me-2"></i>Marcar todo como leído
+                        </button>
+                        <a href="{% url 'daily_care:dashboard' %}" class="btn btn-outline-light">
+                            <i class="bi bi-house me-2"></i>Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <!-- Filtros -->
+        <div class="col-md-4">
+            <div class="alert-filters p-3">
+                <h6 class="mb-3">
+                    <i class="bi bi-funnel me-2"></i>Filtros
+                </h6>
+                <form method="get" id="alertFilters">
+                    <div class="mb-3">
+                        <label for="alert_type" class="form-label">Tipo de Alerta</label>
+                        <select name="alert_type" id="alert_type" class="form-select">
+                            <option value="">Todas las alertas</option>
+                            <option value="upcoming" {% if filters.alert_type == 'upcoming' %}selected{% endif %}>
+                                Próximas a vencer
+                            </option>
+                            <option value="overdue" {% if filters.alert_type == 'overdue' %}selected{% endif %}>
+                                Vencidas
+                            </option>
+                            <option value="critical" {% if filters.alert_type == 'critical' %}selected{% endif %}>
+                                Críticas
+                            </option>
+                            <option value="completed" {% if filters.alert_type == 'completed' %}selected{% endif %}>
+                                Completadas
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="pet_filter" class="form-label">Mascota</label>
+                        <select name="pet_id" id="pet_filter" class="form-select">
+                            <option value="">Todas las mascotas</option>
+                            {% for pet in pets %}
+                            <option value="{{ pet.id }}" 
+                                    {% if filters.pet_id == pet.id %}selected{% endif %}>
+                                {{ pet.name }} ({{ pet.species|title }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="assigned_to_filter" class="form-label">Asignado a</label>
+                        <select name="assigned_to" id="assigned_to_filter" class="form-select">
+                            <option value="">Todos los usuarios</option>
+                            {% for user in assignable_users %}
+                            <option value="{{ user.id }}" 
+                                    {% if filters.assigned_to == user.id %}selected{% endif %}>
+                                {{ user.get_full_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="unread_only" id="unread_only" class="form-check-input"
+                               {% if filters.unread_only %}checked{% endif %}>
+                        <label for="unread_only" class="form-check-label">
+                            Solo alertas no leídas
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search me-2"></i>Filtrar
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Resumen de alertas -->
+        <div class="col-md-8">
+            <div class="alert-summary p-3">
+                <h6 class="mb-3">
+                    <i class="bi bi-graph-up me-2"></i>Resumen de Alertas
+                </h6>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="position-relative d-inline-block">
+                                <i class="bi bi-exclamation-triangle-fill text-danger display-4"></i>
+                                {% if alert_summary.critical > 0 %}
+                                <span class="notification-badge pulse">{{ alert_summary.critical }}</span>
+                                {% endif %}
+                            </div>
+                            <h5 class="mt-2 text-danger">{{ alert_summary.critical }}</h5>
+                            <small class="text-muted">Críticas</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <div class="position-relative d-inline-block">
+                                <i class="bi bi-clock-fill text-warning display-4"></i>
+                                {% if alert_summary.upcoming > 0 %}
+                                <span class="notification-badge">{{ alert_summary.upcoming }}</span>
+                                {% endif %}
+                            </div>
+                            <h5 class="mt-2 text-warning">{{ alert_summary.upcoming }}</h5>
+                            <small class="text-muted">Próximas</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="bi bi-x-circle-fill text-danger display-4"></i>
+                            <h5 class="mt-2 text-danger">{{ alert_summary.overdue }}</h5>
+                            <small class="text-muted">Vencidas</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <i class="bi bi-check-circle-fill text-success display-4"></i>
+                            <h5 class="mt-2 text-success">{{ alert_summary.completed }}</h5>
+                            <small class="text-muted">Completadas</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lista de alertas -->
+    <div class="row">
+        <div class="col-12">
+            <div id="alertsList">
+                {% for alert in alerts %}
+                <div class="alert-card {{ alert.alert_type }} p-3" data-alert-id="{{ alert.id }}">
+                    <div class="d-flex align-items-start">
+                        <div class="alert-icon {{ alert.alert_type }} me-3">
+                            <i class="bi bi-{{ alert.alert_type|alert_icon }}"></i>
+                        </div>
+                        
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="mb-1">
+                                        {{ alert.message }}
+                                        {% if not alert.is_read %}
+                                            <span class="badge bg-primary ms-2">Nuevo</span>
+                                        {% endif %}
+                                    </h6>
+                                    {% if alert.task %}
+                                    <p class="text-muted mb-1">
+                                        <strong>{{ alert.task.pet.name }}</strong> - {{ alert.task.pet.species|title }}
+                                    </p>
+                                    {% elif alert.pet %}
+                                    <p class="text-muted mb-1">
+                                        <strong>{{ alert.pet.name }}</strong> - {{ alert.pet.species|title }}
+                                    </p>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end">
+                                    <div class="time-remaining {{ alert.alert_type }}">
+                                        {% if alert.alert_type == 'overdue_task' %}
+                                            Vencida hace {{ alert.time_overdue|floatformat:0 }} minutos
+                                        {% elif alert.alert_type == 'upcoming_task' %}
+                                            En {{ alert.time_remaining|floatformat:0 }} minutos
+                                        {% elif alert.alert_type == 'critical_task' %}
+                                            ¡URGENTE!
+                                        {% elif alert.alert_type == 'completed_task' %}
+                                            Completada
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted">
+                                        {% if alert.task %}
+                                            {{ alert.task.scheduled_date|date:"d/m/Y" }} {{ alert.task.scheduled_time }}
+                                        {% else %}
+                                            {{ alert.created_at|date:"d/m/Y H:i" }}
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <p class="mb-2">{% if alert.task %}{{ alert.task.description|truncatechars:100 }}{% else %}{{ alert.message|truncatechars:100 }}{% endif %}</p>
+                            
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    {% if alert.task and alert.task.task_type %}
+                                    <span class="badge me-2" style="background-color: {{ alert.task.task_type.color }};">
+                                        {{ alert.task.task_type.name }}
+                                    </span>
+                                    {% endif %}
+                                    {% if alert.task and alert.task.assigned_to %}
+                                        <small class="text-muted">
+                                            <i class="bi bi-person me-1"></i>{{ alert.task.assigned_to.get_full_name }}
+                                        </small>
+                                    {% endif %}
+                                </div>
+                                
+                                <div class="btn-group btn-group-sm">
+                                    {% if alert.task %}
+                                        {% if alert.task.status == 'planned' %}
+                                            <button class="btn btn-success start-task" data-task-id="{{ alert.task.id }}">
+                                                <i class="bi bi-play"></i> Iniciar
+                                            </button>
+                                        {% elif alert.task.status == 'in_progress' %}
+                                            <button class="btn btn-primary complete-task" data-task-id="{{ alert.task.id }}">
+                                                <i class="bi bi-check"></i> Completar
+                                            </button>
+                                        {% endif %}
+                                        
+                                        <a href="{% url 'daily_care:task_detail' alert.task.id %}" 
+                                           class="btn btn-outline-primary">
+                                            <i class="bi bi-eye"></i> Ver
+                                        </a>
+                                    {% endif %}
+                                    
+                                    {% if not alert.is_read %}
+                                        <button class="btn btn-outline-secondary mark-read" 
+                                                data-alert-id="{{ alert.id }}">
+                                            <i class="bi bi-check"></i> Leída
+                                        </button>
+                                    {% endif %}
+                                    
+                                    <button class="btn btn-outline-danger dismiss-alert" 
+                                            data-alert-id="{{ alert.id }}">
+                                        <i class="bi bi-x"></i> Descartar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-5">
+                    <i class="bi bi-bell-slash text-muted display-1"></i>
+                    <h4 class="mt-3 text-muted">No hay alertas</h4>
+                    <p class="text-muted">No hay alertas que coincidan con los filtros seleccionados</p>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Paginación -->
+            {% if alerts.has_other_pages %}
+            <div class="d-flex justify-content-center mt-4">
+                <nav>
+                    <ul class="pagination">
+                        {% if alerts.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ alerts.previous_page_number }}">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in alerts.paginator.page_range %}
+                            {% if num == alerts.number %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if alerts.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ alerts.next_page_number }}">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal para completar tarea -->
+<div class="modal fade" id="completeTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Completar Tarea</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="completeTaskForm">
+                    <div class="mb-3">
+                        <label for="completionNotes" class="form-label">Notas de completación</label>
+                        <textarea class="form-control" id="completionNotes" rows="3" 
+                                  placeholder="Observaciones sobre la ejecución de la tarea..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" id="confirmCompleteTask">
+                    <i class="bi bi-check-circle me-2"></i>Completar Tarea
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentTaskId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-submit de filtros
+    document.querySelectorAll('#alertFilters select, #alertFilters input[type="checkbox"]').forEach(element => {
+        element.addEventListener('change', function() {
+            setTimeout(() => {
+                document.getElementById('alertFilters').submit();
+            }, 100);
+        });
+    });
+
+    // Botones de iniciar tarea
+    document.querySelectorAll('.start-task').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const taskId = this.dataset.taskId;
+            
+            fetch(`/daily-care/tasks/${taskId}/start/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error al iniciar la tarea');
+            });
+        });
+    });
+
+    // Botones de completar tarea
+    document.querySelectorAll('.complete-task').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.stopPropagation();
+            currentTaskId = this.dataset.taskId;
+            
+            const modal = new bootstrap.Modal(document.getElementById('completeTaskModal'));
+            modal.show();
+        });
+    });
+
+    // Confirmar completación de tarea
+    document.getElementById('confirmCompleteTask').addEventListener('click', function() {
+        const notes = document.getElementById('completionNotes').value;
+        
+        const formData = new FormData();
+        formData.append('completion_notes', notes);
+        
+        fetch(`/daily-care/tasks/${currentTaskId}/complete/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('completeTaskModal')).hide();
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al completar la tarea');
+        });
+    });
+
+    // Marcar alerta como leída
+    document.querySelectorAll('.mark-read').forEach(button => {
+        button.addEventListener('click', function() {
+            const alertId = this.dataset.alertId;
+            markAlertAsRead(alertId);
+        });
+    });
+
+    // Descartar alerta
+    document.querySelectorAll('.dismiss-alert').forEach(button => {
+        button.addEventListener('click', function() {
+            const alertId = this.dataset.alertId;
+            dismissAlert(alertId);
+        });
+    });
+
+    // Actualizar alertas cada 30 segundos
+    setInterval(updateAlerts, 30000);
+});
+
+function markAllAsRead() {
+    fetch('/daily-care/alerts/mark-all-read/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al marcar alertas como leídas');
+    });
+}
+
+function markAlertAsRead(alertId) {
+    fetch(`/daily-care/alerts/${alertId}/mark-read/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const alertCard = document.querySelector(`[data-alert-id="${alertId}"]`);
+            const badge = alertCard.querySelector('.badge');
+            const button = alertCard.querySelector('.mark-read');
+            
+            if (badge) badge.remove();
+            if (button) button.remove();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al marcar alerta como leída');
+    });
+}
+
+function dismissAlert(alertId) {
+    if (confirm('¿Estás seguro de que quieres descartar esta alerta?')) {
+        fetch(`/daily-care/alerts/${alertId}/dismiss/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json',
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const alertCard = document.querySelector(`[data-alert-id="${alertId}"]`);
+                alertCard.style.transition = 'all 0.3s ease';
+                alertCard.style.opacity = '0';
+                alertCard.style.transform = 'translateX(-100%)';
+                
+                setTimeout(() => {
+                    alertCard.remove();
+                }, 300);
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al descartar alerta');
+        });
+    }
+}
+
+function updateAlerts() {
+    const currentFilters = new URLSearchParams(new FormData(document.getElementById('alertFilters')));
+    
+    fetch(`/daily-care/api/alerts/?${currentFilters}`)
+        .then(response => response.json())
+        .then(data => {
+            // Actualizar contador de alertas críticas
+            const criticalCount = document.querySelector('.notification-badge');
+            if (criticalCount && data.summary.critical > 0) {
+                criticalCount.textContent = data.summary.critical;
+                criticalCount.style.display = 'flex';
+            } else if (criticalCount) {
+                criticalCount.style.display = 'none';
+            }
+            
+            // Actualizar resumen
+            document.querySelector('.text-danger h5').textContent = data.summary.critical;
+            document.querySelector('.text-warning h5').textContent = data.summary.upcoming;
+            document.querySelectorAll('.text-danger h5')[1].textContent = data.summary.overdue;
+            document.querySelector('.text-success h5').textContent = data.summary.completed;
+        })
+        .catch(error => console.error('Error updating alerts:', error));
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,1266 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Ficha de Evolución - {{ attention.patient.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .evolution-sheet {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px 0;
+    }
+    
+    .sheet-header {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        backdrop-filter: blur(10px);
+    }
+    
+    .patient-info-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        border-left: 5px solid #4299e1;
+    }
+    
+    .patient-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    
+    .patient-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 2rem;
+        font-weight: bold;
+        margin-right: 20px;
+    }
+    
+    .patient-details {
+        flex: 1;
+    }
+    
+    .patient-name {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #2d3748;
+        margin: 0;
+    }
+    
+    .patient-species {
+        color: #718096;
+        font-size: 1.1rem;
+        margin: 5px 0;
+    }
+    
+    .attention-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+    
+    .info-item {
+        display: flex;
+        align-items: center;
+        padding: 8px 12px;
+        background: #f7fafc;
+        border-radius: 8px;
+        font-size: 0.9rem;
+    }
+    
+    .info-icon {
+        width: 16px;
+        height: 16px;
+        margin-right: 8px;
+        color: #4299e1;
+    }
+    
+    .info-label {
+        font-weight: 500;
+        color: #4a5568;
+        margin-right: 5px;
+    }
+    
+    .info-value {
+        color: #2d3748;
+    }
+    
+    .evolution-table-container {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        overflow-x: auto;
+    }
+    
+    .evolution-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+        min-width: 1200px;
+    }
+    
+    .evolution-table th {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 12px 8px;
+        text-align: center;
+        font-weight: 600;
+        border: 1px solid #e2e8f0;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    .evolution-table td {
+        padding: 8px;
+        border: 1px solid #e2e8f0;
+        text-align: center;
+        vertical-align: middle;
+        min-height: 40px;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .evolution-table td:hover {
+        background-color: #f7fafc;
+        transform: scale(1.02);
+    }
+    
+    .category-header {
+        background: #f8f9fa;
+        font-weight: 600;
+        color: #495057;
+        text-align: left;
+        padding-left: 15px;
+        border-left: 4px solid #4299e1;
+    }
+    
+    .subcategory-row {
+        background: #fafbfc;
+        font-weight: 500;
+        color: #6c757d;
+        text-align: left;
+        padding-left: 25px;
+        font-size: 0.8rem;
+    }
+    
+    .hour-cell {
+        width: 60px;
+        min-width: 60px;
+        font-weight: 600;
+        background: #f8f9fa;
+    }
+    
+    .event-cell {
+        position: relative;
+        min-height: 35px;
+    }
+    
+    .event-indicator {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        margin: 2px auto;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 2px solid transparent;
+    }
+    
+    .event-indicator:hover {
+        transform: scale(1.2);
+        border-color: #667eea;
+    }
+    
+    .event-drug {
+        background: #48bb78;
+    }
+    
+    .event-parameter {
+        background: #4299e1;
+    }
+    
+    .event-note {
+        background: #ed8936;
+    }
+    
+    .event-pending {
+        background: #e2e8f0;
+        border: 2px dashed #a0aec0;
+    }
+    
+    .event-completed {
+        background: #48bb78;
+        position: relative;
+    }
+    
+    .event-completed::after {
+        content: '✓';
+        color: white;
+        font-size: 12px;
+        font-weight: bold;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+    
+    .multiple-events {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .event-count {
+        background: #667eea;
+        color: white;
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        font-size: 10px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 1px;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .btn-evolution {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+    }
+    
+    .btn-evolution:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        color: white;
+        text-decoration: none;
+    }
+    
+    .btn-secondary {
+        background: linear-gradient(135deg, #718096, #4a5568);
+    }
+    
+    .btn-success {
+        background: linear-gradient(135deg, #48bb78, #38a169);
+    }
+    
+    .btn-warning {
+        background: linear-gradient(135deg, #ed8936, #dd6b20);
+    }
+    
+    .date-selector {
+        background: white;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+        margin-right: 10px;
+    }
+    
+    .date-selector:focus {
+        border-color: #667eea;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .legend {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+        color: #4a5568;
+    }
+    
+    .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+    }
+    
+    @media (max-width: 768px) {
+        .evolution-table {
+            font-size: 0.75rem;
+        }
+        
+        .evolution-table th,
+        .evolution-table td {
+            padding: 6px 4px;
+        }
+        
+        .hour-cell {
+            width: 40px;
+            min-width: 40px;
+        }
+        
+        .event-indicator {
+            width: 16px;
+            height: 16px;
+        }
+        
+        .patient-header {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .patient-avatar {
+            margin-right: 0;
+            margin-bottom: 15px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="evolution-sheet">
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="sheet-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-2">
+                        <i class="bi bi-clipboard2-pulse me-3"></i>
+                        Ficha de Evolución Intrahospitalaria
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Registro de evolución clínica por horas - {{ sheet_date|date:"d/m/Y" }}
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="{% url 'daily_care:evolution_dashboard' %}" class="btn btn-evolution btn-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>
+                        Volver al Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información del Paciente -->
+        <div class="patient-info-card">
+            <div class="patient-header">
+                <div class="patient-avatar">
+                    {{ attention.patient.name|first|upper }}
+                </div>
+                <div class="patient-details">
+                    <h2 class="patient-name">{{ attention.patient.name }}</h2>
+                    <p class="patient-species">
+                        {{ attention.patient.get_species_display }} - {{ attention.patient.breed|default:"Raza no especificada" }}
+                    </p>
+                    <div class="attention-info">
+                        <div class="info-item">
+                            <i class="bi bi-calendar-event info-icon"></i>
+                            <span class="info-label">Edad:</span>
+                            <span class="info-value">{{ attention.patient.get_age }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-speedometer2 info-icon"></i>
+                            <span class="info-label">Peso:</span>
+                            <span class="info-value">{{ attention.patient.weight|default:"No registrado" }} kg</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-person info-icon"></i>
+                            <span class="info-label">Tutor:</span>
+                            <span class="info-value">{{ attention.patient.get_primary_owner.get_full_name|default:"No registrado" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-telephone info-icon"></i>
+                            <span class="info-label">Teléfono:</span>
+                            <span class="info-value">{{ attention.patient.get_primary_owner.phone|default:"No registrado" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-person-badge info-icon"></i>
+                            <span class="info-label">Veterinario:</span>
+                            <span class="info-value">{{ attention.veterinarian.get_full_name }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-person-gear info-icon"></i>
+                            <span class="info-label">Técnico:</span>
+                            <span class="info-value">{{ attention.technician.get_full_name }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-hospital info-icon"></i>
+                            <span class="info-label">Clínica:</span>
+                            <span class="info-value">{{ attention.clinic.name }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-calendar-check info-icon"></i>
+                            <span class="info-label">Inicio:</span>
+                            <span class="info-value">{{ attention.start_date|date:"d/m/Y H:i" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información de la Atención Médica -->
+        {% if medical_attention %}
+        <div class="patient-info-card">
+            <h4 class="mb-3">
+                <i class="bi bi-clipboard-data me-2"></i>
+                Información de la Atención Médica (Ficha Clínica)
+            </h4>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="attention-info">
+                        <div class="info-item">
+                            <i class="bi bi-calendar-event info-icon"></i>
+                            <span class="info-label">Fecha de Atención:</span>
+                            <span class="info-value">{{ medical_attention.created_at|date:"d/m/Y H:i" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-clipboard-check info-icon"></i>
+                            <span class="info-label">Tipo:</span>
+                            <span class="info-value">{{ medical_attention.get_attention_type_display }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-activity info-icon"></i>
+                            <span class="info-label">Estado:</span>
+                            <span class="info-value">{{ medical_attention.get_status_display }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-clock info-icon"></i>
+                            <span class="info-label">Duración:</span>
+                            <span class="info-value">{{ medical_attention_duration }} días</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="attention-info">
+                        <div class="info-item">
+                            <i class="bi bi-chat-text info-icon"></i>
+                            <span class="info-label">Motivo:</span>
+                            <span class="info-value">{{ medical_attention.reason|default:"No especificado" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-search info-icon"></i>
+                            <span class="info-label">Diagnóstico:</span>
+                            <span class="info-value">{{ medical_attention.diagnosis|default:"No especificado" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-prescription2 info-icon"></i>
+                            <span class="info-label">Tratamiento:</span>
+                            <span class="info-value">{{ medical_attention.treatment|default:"No especificado" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-thermometer info-icon"></i>
+                            <span class="info-label">Signos Vitales:</span>
+                            <span class="info-value">{{ vital_signs_count }} registros</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Botón para ver la ficha clínica completa -->
+            <div class="mt-3">
+                <a href="{% url 'clinical_records:attention_detail' pk=medical_attention.id %}" 
+                   class="btn btn-evolution btn-info" target="_blank">
+                    <i class="bi bi-clipboard-data me-2"></i>
+                    Ver Ficha Clínica Completa
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Controles de Acción -->
+        <div class="action-buttons">
+            <input type="date" class="date-selector" id="sheetDate" value="{{ sheet_date|date:'Y-m-d' }}">
+            <button class="btn btn-evolution btn-success" onclick="changeDate()">
+                <i class="bi bi-calendar-event me-2"></i>
+                Cambiar Fecha
+            </button>
+            <a href="{% url 'daily_care:evolution_sheet_pdf' attention.id %}?date={{ sheet_date|date:'Y-m-d' }}" 
+               class="btn btn-evolution btn-warning" target="_blank">
+                <i class="bi bi-file-pdf me-2"></i>
+                Descargar PDF
+            </a>
+            <a href="{% url 'daily_care:evolution_sheet_print' attention.id %}?date={{ sheet_date|date:'Y-m-d' }}&auto_print=true" 
+               class="btn btn-evolution btn-info" target="_blank">
+                <i class="bi bi-printer me-2"></i>
+                Imprimir
+            </a>
+        </div>
+
+        <!-- Leyenda -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color event-drug"></div>
+                <span>Fármacos/Procedimientos</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color event-parameter"></div>
+                <span>Parámetros</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color event-note"></div>
+                <span>Notas Importantes</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color event-pending"></div>
+                <span>Pendiente</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color event-completed"></div>
+                <span>Completado</span>
+            </div>
+        </div>
+
+        <!-- Tabla de Evolución de 24 Horas -->
+        <div class="evolution-table-container">
+            <table class="evolution-table">
+                <thead>
+                    <tr>
+                        <th style="width: 200px;">Categoría</th>
+                        {% for hour in "0123456789"|make_list %}
+                            <th class="hour-cell">{{ hour|add:"0" }}:00</th>
+                        {% endfor %}
+                        {% for hour in "0123456789"|make_list %}
+                            <th class="hour-cell">1{{ hour }}:00</th>
+                        {% endfor %}
+                        {% for hour in "0123"|make_list %}
+                            <th class="hour-cell">2{{ hour }}:00</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Fármacos/Procedimientos -->
+                    <tr>
+                        <td class="category-header">
+                            <i class="bi bi-capsule me-2"></i>
+                            Fármacos/Procedimientos
+                        </td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="F" onclick="openEventModal({{ hour_data.hour }}, 'F')">
+                                {% if hour_data.events.F %}
+                                    <div class="multiple-events">
+                                        {% for event in hour_data.events.F %}
+                                            <div class="event-indicator event-drug {% if event.technician_registered %}event-completed{% else %}event-pending{% endif %}" 
+                                                 title="{{ event.drug_procedure_name }} - {{ event.dose }}"></div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">Dosis</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="F" onclick="openEventModal({{ hour_data.hour }}, 'F')">
+                                {% for event in hour_data.events.F %}
+                                    <small>{{ event.dose|truncatechars:8 }}</small><br>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">ML</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="F" onclick="openEventModal({{ hour_data.hour }}, 'F')">
+                                {% for event in hour_data.events.F %}
+                                    <small>{{ event.ml|truncatechars:8 }}</small><br>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">Vía</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="F" onclick="openEventModal({{ hour_data.hour }}, 'F')">
+                                {% for event in hour_data.events.F %}
+                                    <small>{{ event.via|truncatechars:8 }}</small><br>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">Ritmo</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="F" onclick="openEventModal({{ hour_data.hour }}, 'F')">
+                                {% for event in hour_data.events.F %}
+                                    <small>{{ event.rhythm|truncatechars:8 }}</small><br>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">Días</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="F" onclick="openEventModal({{ hour_data.hour }}, 'F')">
+                                {% for event in hour_data.events.F %}
+                                    <small>{{ event.days|truncatechars:8 }}</small><br>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <!-- Parámetros -->
+                    <tr>
+                        <td class="category-header">
+                            <i class="bi bi-activity me-2"></i>
+                            Parámetros
+                        </td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="P" onclick="openEventModal({{ hour_data.hour }}, 'P')">
+                                {% if hour_data.events.P %}
+                                    <div class="multiple-events">
+                                        {% for event in hour_data.events.P %}
+                                            <div class="event-indicator event-parameter {% if event.technician_registered %}event-completed{% else %}event-pending{% endif %}" 
+                                                 title="{{ event.parameter_name }}: {{ event.value }}"></div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">FC (Frecuencia Cardíaca)</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="P" onclick="openEventModal({{ hour_data.hour }}, 'P')">
+                                {% for event in hour_data.events.P %}
+                                    {% if "FC" in event.parameter_name or "frecuencia cardíaca" in event.parameter_name|lower %}
+                                        <small>{{ event.value }}</small><br>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">FR (Frecuencia Respiratoria)</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="P" onclick="openEventModal({{ hour_data.hour }}, 'P')">
+                                {% for event in hour_data.events.P %}
+                                    {% if "FR" in event.parameter_name or "frecuencia respiratoria" in event.parameter_name|lower %}
+                                        <small>{{ event.value }}</small><br>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">PC (Peso Corporal)</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="P" onclick="openEventModal({{ hour_data.hour }}, 'P')">
+                                {% for event in hour_data.events.P %}
+                                    {% if "PC" in event.parameter_name or "peso" in event.parameter_name|lower %}
+                                        <small>{{ event.value }}</small><br>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">PAS (Presión Arterial Sistólica)</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="P" onclick="openEventModal({{ hour_data.hour }}, 'P')">
+                                {% for event in hour_data.events.P %}
+                                    {% if "PAS" in event.parameter_name or "sistólica" in event.parameter_name|lower %}
+                                        <small>{{ event.value }}</small><br>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">PAD (Presión Arterial Diastólica)</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="P" onclick="openEventModal({{ hour_data.hour }}, 'P')">
+                                {% for event in hour_data.events.P %}
+                                    {% if "PAD" in event.parameter_name or "diastólica" in event.parameter_name|lower %}
+                                        <small>{{ event.value }}</small><br>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">Glasgow</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="P" onclick="openEventModal({{ hour_data.hour }}, 'P')">
+                                {% for event in hour_data.events.P %}
+                                    {% if "Glasgow" in event.parameter_name or "glasgow" in event.parameter_name|lower %}
+                                        <small>{{ event.value }}</small><br>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+
+                    <!-- Notas Importantes -->
+                    <tr>
+                        <td class="category-header">
+                            <i class="bi bi-journal-text me-2"></i>
+                            Notas Importantes
+                        </td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="N" onclick="openEventModal({{ hour_data.hour }}, 'N')">
+                                {% if hour_data.events.N %}
+                                    <div class="multiple-events">
+                                        {% for event in hour_data.events.N %}
+                                            <div class="event-indicator event-note" 
+                                                 title="{{ event.notes|truncatechars:50 }}"></div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    <tr>
+                        <td class="subcategory-row">Observaciones Clínicas</td>
+                        {% for hour_data in hours_data %}
+                            <td class="event-cell" data-hour="{{ hour_data.hour }}" data-type="N" onclick="openEventModal({{ hour_data.hour }}, 'N')">
+                                {% for event in hour_data.events.N %}
+                                    <small>{{ event.notes|truncatechars:20 }}</small><br>
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Eventos por Hora -->
+<div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="eventModalLabel">
+                    <i class="bi bi-clock me-2"></i>
+                    Eventos - Hora <span id="modalHour"></span>:00
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="eventsList"></div>
+                
+                {% if can_edit or can_register %}
+                <hr>
+                <h6>Agregar Nuevo Evento</h6>
+                <form id="eventForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="event_id" value="">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="eventType" class="form-label">Tipo de Evento *</label>
+                                <select class="form-select" id="eventType" name="event_type" required>
+                                    <option value="">Seleccione Tipo</option>
+                                    <option value="F">Fármaco/Procedimiento</option>
+                                    <option value="P">Parámetro</option>
+                                    <option value="N">Nota Importante</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="executionDateTime" class="form-label">Fecha y Hora de Ejecución *</label>
+                                <input type="datetime-local" class="form-control" id="executionDateTime" name="execution_date_time" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Campos específicos para Fármacos/Procedimientos -->
+                    <div id="drugFields" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="drugName" class="form-label">Nombre del Fármaco/Procedimiento</label>
+                                    <input type="text" class="form-control" id="drugName" name="drug_procedure_name">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="dose" class="form-label">Dosis</label>
+                                    <input type="text" class="form-control" id="dose" name="dose">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="ml" class="form-label">ML</label>
+                                    <input type="text" class="form-control" id="ml" name="ml">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="via" class="form-label">Vía</label>
+                                    <input type="text" class="form-control" id="via" name="via">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="rhythm" class="form-label">Ritmo</label>
+                                    <input type="text" class="form-control" id="rhythm" name="rhythm">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="days" class="form-label">Días</label>
+                                    <input type="text" class="form-control" id="days" name="days">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Campos específicos para Parámetros -->
+                    <div id="parameterFields" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="parameterName" class="form-label">Nombre del Parámetro</label>
+                                    <select class="form-select" id="parameterName" name="parameter_name">
+                                        <option value="">Seleccione Parámetro</option>
+                                        <option value="FC">FC (Frecuencia Cardíaca)</option>
+                                        <option value="FR">FR (Frecuencia Respiratoria)</option>
+                                        <option value="PC">PC (Peso Corporal)</option>
+                                        <option value="PAS">PAS (Presión Arterial Sistólica)</option>
+                                        <option value="PAD">PAD (Presión Arterial Diastólica)</option>
+                                        <option value="Glasgow">Glasgow</option>
+                                        <option value="Temperatura">Temperatura</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="parameterValue" class="form-label">Valor</label>
+                                    <input type="text" class="form-control" id="parameterValue" name="value">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="eventNotes" class="form-label">Notas/Observaciones</label>
+                        <textarea class="form-control" id="eventNotes" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                {% if can_edit or can_register %}
+                <button type="button" class="btn btn-evolution" id="saveEventBtn">
+                    <i class="bi bi-check-circle me-2"></i>
+                    Guardar Evento
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentHour = 0;
+let currentEventType = '';
+let attentionId = {{ attention.id }};
+let sheetDate = '{{ sheet_date|date:"Y-m-d" }}';
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Configurar fecha y hora por defecto para nuevos eventos
+    updateDefaultDateTime();
+    
+    // Event listener para cambio de tipo de evento
+    document.getElementById('eventType').addEventListener('change', function() {
+        toggleEventFields(this.value);
+    });
+    
+    // Event listener para guardar evento
+    document.getElementById('saveEventBtn').addEventListener('click', saveEvent);
+});
+
+function openEventModal(hour, eventType) {
+    currentHour = hour;
+    currentEventType = eventType;
+    
+    document.getElementById('modalHour').textContent = hour.toString().padStart(2, '0');
+    
+    // Cargar eventos existentes
+    loadHourlyEvents(hour);
+    
+    // Preseleccionar tipo de evento si se especifica
+    if (eventType) {
+        document.getElementById('eventType').value = eventType;
+        toggleEventFields(eventType);
+    }
+    
+    // Actualizar fecha y hora por defecto
+    updateDefaultDateTime(hour);
+    
+    // Mostrar modal
+    const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+    modal.show();
+}
+
+function loadHourlyEvents(hour) {
+    const eventsList = document.getElementById('eventsList');
+    eventsList.innerHTML = '<div class="text-center"><i class="bi bi-hourglass-split"></i> Cargando eventos...</div>';
+    
+    fetch(`/daily-care/evolution/api/attention/${attentionId}/hour/${hour}/events/?date=${sheetDate}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayEvents(data.events);
+            } else {
+                eventsList.innerHTML = '<div class="alert alert-danger">Error al cargar eventos: ' + data.error + '</div>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            eventsList.innerHTML = '<div class="alert alert-danger">Error de conexión</div>';
+        });
+}
+
+function displayEvents(events) {
+    const eventsList = document.getElementById('eventsList');
+    
+    if (events.length === 0) {
+        eventsList.innerHTML = '<div class="text-muted text-center">No hay eventos registrados para esta hora</div>';
+        return;
+    }
+    
+    let html = '';
+    events.forEach(event => {
+        const eventTypeIcon = {
+            'F': 'bi-capsule',
+            'P': 'bi-activity',
+            'N': 'bi-journal-text'
+        }[event.event_type] || 'bi-circle';
+        
+        const eventTypeColor = {
+            'F': 'success',
+            'P': 'primary',
+            'N': 'warning'
+        }[event.event_type] || 'secondary';
+        
+        html += `
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="card-title">
+                                <i class="bi ${eventTypeIcon} text-${eventTypeColor} me-2"></i>
+                                ${event.event_type_display}
+                            </h6>
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    <i class="bi bi-clock me-1"></i>
+                                    ${new Date(event.execution_date_time).toLocaleString('es-ES')}
+                                </small>
+                            </p>
+        `;
+        
+        // Mostrar campos específicos según el tipo
+        if (event.event_type === 'F') {
+            html += `
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Fármaco/Procedimiento:</strong> ${event.drug_procedure_name || 'No especificado'}<br>
+                        <strong>Dosis:</strong> ${event.dose || 'No especificada'}<br>
+                        <strong>ML:</strong> ${event.ml || 'No especificado'}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Vía:</strong> ${event.via || 'No especificada'}<br>
+                        <strong>Ritmo:</strong> ${event.rhythm || 'No especificado'}<br>
+                        <strong>Días:</strong> ${event.days || 'No especificado'}
+                    </div>
+                </div>
+            `;
+        } else if (event.event_type === 'P') {
+            html += `
+                <p><strong>Parámetro:</strong> ${event.parameter_name || 'No especificado'}</p>
+                <p><strong>Valor:</strong> ${event.value || 'No especificado'}</p>
+            `;
+        }
+        
+        if (event.notes) {
+            html += `<p><strong>Notas:</strong> ${event.notes}</p>`;
+        }
+        
+        html += `
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <strong>Asignado por:</strong> ${event.assigned_by || 'No especificado'}<br>
+                                    ${event.assigned_to ? `<strong>Asignado a:</strong> ${event.assigned_to}<br>` : ''}
+                                    ${event.technician_registered ? `<strong>Registrado por:</strong> ${event.technician_registered}` : '<span class="text-warning">Pendiente de registro</span>'}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" onclick="editEvent(${event.id})">
+                                    <i class="bi bi-pencil me-2"></i>Editar
+                                </a></li>
+                                {% if can_edit %}
+                                <li><a class="dropdown-item text-danger" href="#" onclick="deleteEvent(${event.id})">
+                                    <i class="bi bi-trash me-2"></i>Eliminar
+                                </a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    eventsList.innerHTML = html;
+}
+
+function toggleEventFields(eventType) {
+    const drugFields = document.getElementById('drugFields');
+    const parameterFields = document.getElementById('parameterFields');
+    
+    drugFields.style.display = eventType === 'F' ? 'block' : 'none';
+    parameterFields.style.display = eventType === 'P' ? 'block' : 'none';
+}
+
+function updateDefaultDateTime(hour = null) {
+    const now = new Date();
+    if (hour !== null) {
+        now.setHours(hour, 0, 0, 0);
+    }
+    
+    // Formatear para datetime-local input
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    
+    const datetimeLocal = `${year}-${month}-${day}T${hours}:${minutes}`;
+    document.getElementById('executionDateTime').value = datetimeLocal;
+}
+
+function saveEvent() {
+    const form = document.getElementById('eventForm');
+    const formData = new FormData(form);
+    const saveBtn = document.getElementById('saveEventBtn');
+    
+    // Validar campos requeridos
+    const eventType = formData.get('event_type');
+    const executionDateTime = formData.get('execution_date_time');
+    
+    if (!eventType || !executionDateTime) {
+        alert('Por favor complete todos los campos requeridos');
+        return;
+    }
+    
+    // Deshabilitar botón mientras se procesa
+    saveBtn.disabled = true;
+    const isEditing = formData.get('event_id');
+    saveBtn.innerHTML = isEditing ? 
+        '<i class="bi bi-hourglass-split me-2"></i>Actualizando...' : 
+        '<i class="bi bi-hourglass-split me-2"></i>Guardando...';
+    
+    // Preparar datos
+    const data = {
+        event_type: eventType,
+        execution_date_time: executionDateTime,
+        notes: formData.get('notes') || '',
+        sheet_date: sheetDate
+    };
+    
+    // Agregar campos específicos según el tipo
+    if (eventType === 'F') {
+        data.drug_procedure_name = formData.get('drug_procedure_name') || '';
+        data.dose = formData.get('dose') || '';
+        data.ml = formData.get('ml') || '';
+        data.via = formData.get('via') || '';
+        data.rhythm = formData.get('rhythm') || '';
+        data.days = formData.get('days') || '';
+    } else if (eventType === 'P') {
+        data.parameter_name = formData.get('parameter_name') || '';
+        data.value = formData.get('value') || '';
+    }
+    
+    // Determinar URL y método según si es edición o creación
+    let url, method;
+    if (isEditing) {
+        url = `/daily-care/evolution/api/event/${isEditing}/update/`;
+        method = 'PUT';
+    } else {
+        url = `/daily-care/evolution/api/attention/${attentionId}/hour/${currentHour}/event/create/`;
+        method = 'POST';
+    }
+    
+    fetch(url, {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            // Limpiar formulario
+            form.reset();
+            form.querySelector('[name="event_id"]').value = '';
+            toggleEventFields('');
+            updateDefaultDateTime(currentHour);
+            
+            // Restaurar texto del botón
+            saveBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Guardar Evento';
+            
+            // Recargar eventos
+            loadHourlyEvents(currentHour);
+            
+            // Recargar página para actualizar la tabla
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            alert('Error: ' + result.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al procesar el evento');
+    })
+    .finally(() => {
+        // Rehabilitar botón
+        saveBtn.disabled = false;
+        if (!isEditing) {
+            saveBtn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Guardar Evento';
+        }
+    });
+}
+
+function editEvent(eventId) {
+    // Obtener datos del evento
+    fetch(`/daily-care/evolution/api/event/${eventId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const event = data.event;
+                
+                // Abrir modal con datos del evento
+                currentHour = event.hour;
+                currentEventType = event.event_type;
+                
+                document.getElementById('modalHour').textContent = event.hour.toString().padStart(2, '0');
+                
+                // Llenar formulario con datos del evento
+                const form = document.getElementById('eventForm');
+                form.querySelector('[name="event_id"]').value = eventId;
+                form.querySelector('[name="event_type"]').value = event.event_type;
+                form.querySelector('[name="execution_date_time"]').value = event.execution_date_time.slice(0, 16);
+                
+                // Mostrar campos específicos según el tipo
+                toggleEventFields(event.event_type);
+                
+                if (event.event_type === 'F') {
+                    form.querySelector('[name="drug_procedure_name"]').value = event.drug_procedure_name || '';
+                    form.querySelector('[name="dose"]').value = event.dose || '';
+                    form.querySelector('[name="ml"]').value = event.ml || '';
+                    form.querySelector('[name="via"]').value = event.via || '';
+                    form.querySelector('[name="rhythm"]').value = event.rhythm || '';
+                    form.querySelector('[name="days"]').value = event.days || '';
+                } else if (event.event_type === 'P') {
+                    form.querySelector('[name="parameter_name"]').value = event.parameter_name || '';
+                    form.querySelector('[name="value"]').value = event.value || '';
+                }
+                
+                form.querySelector('[name="notes"]').value = event.notes || '';
+                
+                // Cambiar texto del botón
+                document.getElementById('saveEventBtn').innerHTML = '<i class="bi bi-pencil-square me-2"></i>Actualizar Evento';
+                
+                // Mostrar modal
+                const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+                modal.show();
+            } else {
+                alert('Error al cargar el evento: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al cargar el evento');
+        });
+}
+
+function deleteEvent(eventId) {
+    if (!confirm('¿Está seguro de que desea eliminar este evento?')) {
+        return;
+    }
+    
+    fetch(`/daily-care/evolution/api/event/${eventId}/delete/`, {
+        method: 'DELETE',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+        }
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            loadHourlyEvents(currentHour);
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            alert('Error: ' + result.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error al eliminar el evento');
+    });
+}
+
+function changeDate() {
+    const newDate = document.getElementById('sheetDate').value;
+    if (newDate) {
+        window.location.href = `?date=${newDate}`;
+    }
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,211 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Historial Médico - {{ pet.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-journal-medical"></i>
+                        Historial Médico de {{ pet.name }}
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Gestión del historial médico completo de la mascota.
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'clients_pets:pet_detail' pet.pk %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i>
+                        Volver a Detalles
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Información Médica</h6>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.allergies.id_for_label }}" class="form-label">{{ form.allergies.label }}</label>
+                                    {{ form.allergies }}
+                                    {% if form.allergies.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.allergies.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Registre cualquier alergia conocida (medicamentos, alimentos, etc.)</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.chronic_conditions.id_for_label }}" class="form-label">{{ form.chronic_conditions.label }}</label>
+                                    {{ form.chronic_conditions }}
+                                    {% if form.chronic_conditions.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.chronic_conditions.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Condiciones médicas crónicas o permanentes</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.current_medications.id_for_label }}" class="form-label">{{ form.current_medications.label }}</label>
+                                    {{ form.current_medications }}
+                                    {% if form.current_medications.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.current_medications.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Medicamentos que está tomando actualmente</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.vaccination_status.id_for_label }}" class="form-label">{{ form.vaccination_status.label }}</label>
+                                    {{ form.vaccination_status }}
+                                    {% if form.vaccination_status.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.vaccination_status.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Estado actual de vacunación</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.surgical_history.id_for_label }}" class="form-label">{{ form.surgical_history.label }}</label>
+                                    {{ form.surgical_history }}
+                                    {% if form.surgical_history.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.surgical_history.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Historial de cirugías y procedimientos</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.behavioral_notes.id_for_label }}" class="form-label">{{ form.behavioral_notes.label }}</label>
+                                    {{ form.behavioral_notes }}
+                                    {% if form.behavioral_notes.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.behavioral_notes.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Notas sobre comportamiento y temperamento</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.diet_restrictions.id_for_label }}" class="form-label">{{ form.diet_restrictions.label }}</label>
+                                    {{ form.diet_restrictions }}
+                                    {% if form.diet_restrictions.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.diet_restrictions.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Restricciones dietéticas o alimentarias</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.emergency_contact.id_for_label }}" class="form-label">{{ form.emergency_contact.label }}</label>
+                                    {{ form.emergency_contact }}
+                                    {% if form.emergency_contact.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.emergency_contact.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Contacto de emergencia alternativo</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.additional_notes.id_for_label }}" class="form-label">{{ form.additional_notes.label }}</label>
+                            {{ form.additional_notes }}
+                            {% if form.additional_notes.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.additional_notes.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Notas adicionales importantes</div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'clients_pets:pet_detail' pet.pk %}" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i>
+                                Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-circle"></i>
+                                Guardar Historial
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-resize textareas
+    $(document).ready(function() {
+        $('textarea').each(function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+        
+        $('textarea').on('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+    });
+</script>
+{% endblock %}
+

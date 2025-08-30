@@ -1,0 +1,521 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% load daily_care_extras %}
+{% load daily_care_filters %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .schedule-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px 15px 0 0;
+    }
+    
+    .hour-slot {
+        min-height: 80px;
+        border-bottom: 1px solid #e9ecef;
+        position: relative;
+    }
+    
+    .hour-label {
+        background: #f8f9fa;
+        border-right: 2px solid #dee2e6;
+        font-weight: 600;
+        color: #495057;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        width: 60px;
+    }
+    
+    .task-card {
+        border-radius: 8px;
+        border-left: 4px solid;
+        margin: 2px 0;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .task-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .task-card.completed {
+        opacity: 0.7;
+        background: #f8f9fa;
+    }
+    
+    .task-card.overdue {
+        border-left-color: #dc3545 !important;
+        background: #fff5f5;
+    }
+    
+    .task-card.in-progress {
+        border-left-color: #ffc107 !important;
+        background: #fffbf0;
+    }
+    
+    .task-priority-high {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 8px;
+        height: 8px;
+        background: #dc3545;
+        border-radius: 50%;
+    }
+    
+    .task-priority-critical {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 8px;
+        height: 8px;
+        background: #dc3545;
+        border-radius: 50%;
+        animation: pulse 1s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.5; }
+        100% { opacity: 1; }
+    }
+    
+    .pet-selector {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .date-navigation {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .schedule-grid {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .task-types-legend {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    
+    .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+        margin-right: 8px;
+    }
+    
+    .empty-slot {
+        min-height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #6c757d;
+        font-style: italic;
+        border: 2px dashed #dee2e6;
+        border-radius: 8px;
+        margin: 5px;
+        transition: all 0.3s ease;
+    }
+    
+    .empty-slot:hover {
+        border-color: #007bff;
+        background: #f8f9ff;
+        cursor: pointer;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="schedule-header p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-0">
+                            <i class="bi bi-calendar3 me-2"></i>Agenda Diaria
+                        </h1>
+                        <p class="mb-0 opacity-75">
+                            {% if pet %}
+                                {{ pet.name }} - {{ target_date|date:"l, d \d\e F \d\e Y" }}
+                            {% else %}
+                                Todas las mascotas - {{ target_date|date:"l, d \d\e F \d\e Y" }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div>
+                        <a href="{% url 'daily_care:create_task' %}" class="btn btn-light">
+                            <i class="bi bi-plus-circle me-2"></i>Nueva Tarea
+                        </a>
+                        <a href="{% url 'daily_care:dashboard' %}" class="btn btn-outline-light ms-2">
+                            <i class="bi bi-house me-2"></i>Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <!-- Selector de mascota -->
+        <div class="col-md-4">
+            <div class="pet-selector p-3">
+                <h6 class="mb-3">
+                    <i class="bi bi-heart me-2"></i>Seleccionar Mascota
+                </h6>
+                <select class="form-select" id="petSelector">
+                    <option value="">Todas las mascotas</option>
+                    {% for pet_option in pets %}
+                    <option value="{{ pet_option.id }}" {% if pet and pet.id == pet_option.id %}selected{% endif %}>
+                        {{ pet_option.name }} ({{ pet_option.species|title }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Navegación de fechas -->
+        <div class="col-md-4">
+            <div class="date-navigation p-3">
+                <h6 class="mb-3">
+                    <i class="bi bi-calendar-event me-2"></i>Navegación
+                </h6>
+                <div class="d-flex align-items-center">
+                    <a href="{% if pet %}{% url 'daily_care:daily_schedule_pet_date' pet.id prev_date|date:'Y-m-d' %}{% else %}{% url 'daily_care:daily_schedule' %}?date={{ prev_date|date:'Y-m-d' }}{% endif %}" 
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <input type="date" class="form-control mx-2" id="dateSelector" 
+                           value="{{ target_date|date:'Y-m-d' }}">
+                    <a href="{% if pet %}{% url 'daily_care:daily_schedule_pet_date' pet.id next_date|date:'Y-m-d' %}{% else %}{% url 'daily_care:daily_schedule' %}?date={{ next_date|date:'Y-m-d' }}{% endif %}" 
+                       class="btn btn-outline-primary">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leyenda de tipos de tareas -->
+        <div class="col-md-4">
+            <div class="task-types-legend p-3">
+                <h6 class="mb-3">
+                    <i class="bi bi-palette me-2"></i>Tipos de Tareas
+                </h6>
+                {% for task_type in task_types %}
+                <div class="legend-item">
+                    <div class="legend-color" style="background-color: {{ task_type.color }};"></div>
+                    <span class="small">{{ task_type.name }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Agenda por horas -->
+    <div class="row">
+        <div class="col-12">
+            <div class="schedule-grid">
+                <div class="table-responsive">
+                    <table class="table table-borderless mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="hour-label text-center" style="width: 60px;">Hora</th>
+                                <th>Tareas Programadas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for hour in hours %}
+                            <tr>
+                                <td class="hour-label text-center align-middle">
+                                    {{ hour|stringformat:"02d" }}:00
+                                </td>
+                                <td class="hour-slot p-2">
+                                    {% if hourly_tasks|lookup:hour %}
+                                        {% for task in hourly_tasks|lookup:hour %}
+                                        <div class="task-card p-2 mb-1 
+                                                    {% if task.status == 'completed' %}completed{% endif %}
+                                                    {% if task.is_overdue %}overdue{% endif %}
+                                                    {% if task.status == 'in_progress' %}in-progress{% endif %}"
+                                             style="border-left-color: {{ task.task_type.color }};"
+                                             onclick="showTaskDetail({{ task.id }})">
+                                            
+                                            {% if task.priority == 'high' %}
+                                                <div class="task-priority-high"></div>
+                                            {% elif task.priority == 'critical' %}
+                                                <div class="task-priority-critical"></div>
+                                            {% endif %}
+                                            
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div class="flex-grow-1">
+                                                    <h6 class="mb-1">
+                                                        <i class="bi bi-{{ task.task_type.icon }} me-1" 
+                                                           style="color: {{ task.task_type.color }};"></i>
+                                                        {{ task.title }}
+                                                    </h6>
+                                                    <p class="mb-1 small text-muted">
+                                                        {% if not pet %}
+                                                            <strong>{{ task.pet.name }}</strong> - 
+                                                        {% endif %}
+                                                        {{ task.description|truncatechars:50 }}
+                                                    </p>
+                                                    <div class="d-flex align-items-center small text-muted">
+                                                        <span class="me-3">
+                                                            <i class="bi bi-clock me-1"></i>{{ task.scheduled_time }}
+                                                        </span>
+                                                        {% if task.assigned_to %}
+                                                        <span class="me-3">
+                                                            <i class="bi bi-person me-1"></i>{{ task.assigned_to.get_full_name }}
+                                                        </span>
+                                                        {% endif %}
+                                                        <span class="badge bg-{{ task.get_status_display|lower }} text-white">
+                                                            {{ task.get_status_display }}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div class="text-end">
+                                                    {% if task.status == 'planned' %}
+                                                        <button class="btn btn-sm btn-success start-task" 
+                                                                data-task-id="{{ task.id }}">
+                                                            <i class="bi bi-play"></i>
+                                                        </button>
+                                                    {% elif task.status == 'in_progress' %}
+                                                        <button class="btn btn-sm btn-primary complete-task" 
+                                                                data-task-id="{{ task.id }}">
+                                                            <i class="bi bi-check"></i>
+                                                        </button>
+                                                    {% elif task.status == 'completed' %}
+                                                        <i class="bi bi-check-circle-fill text-success"></i>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="empty-slot" onclick="createTaskAtHour({{ hour }})">
+                                            <span>
+                                                <i class="bi bi-plus-circle me-2"></i>
+                                                Agregar tarea a las {{ hour|stringformat:"02d" }}:00
+                                            </span>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para detalles de tarea -->
+<div class="modal fade" id="taskDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Detalle de Tarea</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="taskDetailContent">
+                <!-- Contenido cargado dinámicamente -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para completar tarea -->
+<div class="modal fade" id="completeTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Completar Tarea</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="completeTaskForm">
+                    <div class="mb-3">
+                        <label for="completionNotes" class="form-label">Notas de completación</label>
+                        <textarea class="form-control" id="completionNotes" rows="3" 
+                                  placeholder="Observaciones sobre la ejecución de la tarea..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" id="confirmCompleteTask">
+                    <i class="bi bi-check-circle me-2"></i>Completar Tarea
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentTaskId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Selector de mascota
+    document.getElementById('petSelector').addEventListener('change', function() {
+        const petId = this.value;
+        const currentDate = '{{ target_date|date:"Y-m-d" }}';
+        
+        if (petId) {
+            window.location.href = `/daily-care/schedule/${petId}/${currentDate}/`;
+        } else {
+            window.location.href = `/daily-care/schedule/?date=${currentDate}`;
+        }
+    });
+
+    // Selector de fecha
+    document.getElementById('dateSelector').addEventListener('change', function() {
+        const selectedDate = this.value;
+        const petId = '{{ pet.id|default:"" }}';
+        
+        if (petId) {
+            window.location.href = `/daily-care/schedule/${petId}/${selectedDate}/`;
+        } else {
+            window.location.href = `/daily-care/schedule/?date=${selectedDate}`;
+        }
+    });
+
+    // Botones de iniciar tarea
+    document.querySelectorAll('.start-task').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const taskId = this.dataset.taskId;
+            
+            fetch(`/daily-care/tasks/${taskId}/start/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                    'Content-Type': 'application/json',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error al iniciar la tarea');
+            });
+        });
+    });
+
+    // Botones de completar tarea
+    document.querySelectorAll('.complete-task').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.stopPropagation();
+            currentTaskId = this.dataset.taskId;
+            
+            const modal = new bootstrap.Modal(document.getElementById('completeTaskModal'));
+            modal.show();
+        });
+    });
+
+    // Confirmar completación de tarea
+    document.getElementById('confirmCompleteTask').addEventListener('click', function() {
+        const notes = document.getElementById('completionNotes').value;
+        
+        const formData = new FormData();
+        formData.append('completion_notes', notes);
+        
+        fetch(`/daily-care/tasks/${currentTaskId}/complete/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('completeTaskModal')).hide();
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al completar la tarea');
+        });
+    });
+});
+
+function showTaskDetail(taskId) {
+    fetch(`/daily-care/tasks/${taskId}/`)
+        .then(response => response.text())
+        .then(html => {
+            document.getElementById('taskDetailContent').innerHTML = html;
+            const modal = new bootstrap.Modal(document.getElementById('taskDetailModal'));
+            modal.show();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al cargar los detalles de la tarea');
+        });
+}
+
+function createTaskAtHour(hour) {
+    const petId = '{{ pet.id|default:"" }}';
+    const currentDate = '{{ target_date|date:"Y-m-d" }}';
+    const timeString = hour.toString().padStart(2, '0') + ':00';
+    
+    let url = `/daily-care/tasks/create/?scheduled_date=${currentDate}&scheduled_time=${timeString}`;
+    if (petId) {
+        url += `&pet_id=${petId}`;
+    }
+    
+    window.location.href = url;
+}
+
+// Actualizar agenda cada 60 segundos
+setInterval(function() {
+    const petId = '{{ pet.id|default:"" }}';
+    const currentDate = '{{ target_date|date:"Y-m-d" }}';
+    
+    if (petId) {
+        fetch(`/daily-care/api/pet-tasks/${petId}/${currentDate}/`)
+            .then(response => response.json())
+            .then(data => {
+                // Actualizar tareas en la interfaz
+                updateScheduleDisplay(data.tasks);
+            })
+            .catch(error => console.error('Error updating schedule:', error));
+    }
+}, 60000);
+
+function updateScheduleDisplay(tasks) {
+    // Implementar actualización dinámica de la agenda
+    // Esta función actualizaría la interfaz sin recargar la página
+}
+</script>
+{% endblock %}

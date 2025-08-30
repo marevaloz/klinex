@@ -1,0 +1,307 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Detalle de Atención - {{ attention.pet.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-clipboard-pulse"></i>
+                        Detalle de Atención
+                    </h1>
+                    <p class="text-muted mb-0">
+                        {{ attention.get_attention_type_display }} - {{ attention.date_time|date:"d/m/Y H:i" }}
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'clinical_records:attention_update' attention.pk %}" class="btn btn-warning">
+                        <i class="bi bi-pencil"></i>
+                        Editar
+                    </a>
+                    <a href="{% url 'clinical_records:attentions_list' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i>
+                        Volver a Lista
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Información de la Atención -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Información de la Atención</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item">
+                                    <strong>Mascota:</strong> 
+                                    <a href="{% url 'clients_pets:pet_detail' attention.pet.pk %}">
+                                        {{ attention.pet.name }}
+                                    </a>
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Tipo de Atención:</strong> {{ attention.get_attention_type_display }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Fecha y Hora:</strong> {{ attention.date_time|date:"d/m/Y H:i" }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Veterinario:</strong> {{ attention.veterinarian.get_full_name }}
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item">
+                                    <strong>Duración:</strong> 
+                                    {% if attention.end_time %}
+                                        {{ attention.get_duration }}
+                                    {% else %}
+                                        En curso
+                                    {% endif %}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Estado:</strong>
+                                    {% if attention.is_completed %}
+                                        <span class="badge bg-success">Completada</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">En proceso</span>
+                                    {% endif %}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Peso:</strong> 
+                                    {% if attention.weight %}
+                                        {{ attention.weight }} kg
+                                    {% else %}
+                                        No registrado
+                                    {% endif %}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Temperatura:</strong> 
+                                    {% if attention.temperature %}
+                                        {{ attention.temperature }}°C
+                                    {% else %}
+                                        No registrada
+                                    {% endif %}
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anamnesis -->
+            {% if attention.anamnesis %}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Anamnesis</h6>
+                </div>
+                <div class="card-body">
+                    <p>{{ attention.anamnesis|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Examen Físico -->
+            {% if attention.physical_examination %}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Examen Físico</h6>
+                </div>
+                <div class="card-body">
+                    <p>{{ attention.physical_examination|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Diagnóstico -->
+            {% if attention.diagnosis %}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Diagnóstico</h6>
+                </div>
+                <div class="card-body">
+                    <p>{{ attention.diagnosis|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Tratamiento -->
+            {% if attention.treatment %}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Tratamiento</h6>
+                </div>
+                <div class="card-body">
+                    <p>{{ attention.treatment|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Observaciones -->
+            {% if attention.observations %}
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Observaciones</h6>
+                </div>
+                <div class="card-body">
+                    <p>{{ attention.observations|linebreaks }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Signos Vitales -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Signos Vitales</h6>
+                </div>
+                <div class="card-body">
+                    {% if vital_signs %}
+                        <div class="list-group list-group-flush">
+                            {% for reading in vital_signs %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>{{ reading.parameter.name }}:</strong>
+                                        {% if reading.parameter.parameter_type == 'numeric' %}
+                                            {{ reading.numeric_value|default:reading.value }} 
+                                            {% if reading.parameter.unit %}{{ reading.parameter.unit }}{% endif %}
+                                            {% if reading.parameter.normal_min and reading.parameter.normal_max %}
+                                                {% if reading.numeric_value %}
+                                                    {% if reading.numeric_value < reading.parameter.normal_min or reading.numeric_value > reading.parameter.normal_max %}
+                                                        <span class="badge bg-warning ms-2">Fuera de rango</span>
+                                                    {% else %}
+                                                        <span class="badge bg-success ms-2">Normal</span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            {% endif %}
+                                        {% else %}
+                                            {{ reading.value }}
+                                        {% endif %}
+                                        {% if reading.notes %}
+                                            <br><small class="text-muted">{{ reading.notes }}</small>
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted">{{ reading.recorded_at|date:"d/m H:i" }}</small>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                Última actualización: {{ vital_signs.first.recorded_at|date:"d/m/Y H:i" }}
+                            </small>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning" role="alert">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            No hay signos vitales registrados.
+                        </div>
+                    {% endif %}
+                    <div class="d-grid gap-2 mt-3">
+                        <a href="{% url 'clinical_records:attention_vital_signs' attention.pk %}" class="btn btn-primary">
+                            <i class="bi bi-heart-pulse"></i>
+                            {% if vital_signs %}Actualizar{% else %}Registrar{% endif %} Signos Vitales
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información del Dueño -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Información del Dueño</h6>
+                </div>
+                <div class="card-body">
+                    {% with owner=attention.pet.get_primary_owner %}
+                        {% if owner %}
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item">
+                                    <strong>Nombre:</strong> 
+                                    <a href="{% url 'clients_pets:owner_detail' owner.pk %}">
+                                        {{ owner.get_full_name }}
+                                    </a>
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>RUT/Pasaporte:</strong> {{ owner.rut_passport }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Teléfono:</strong> {{ owner.get_primary_phone|default:"No registrado" }}
+                                </li>
+                                <li class="list-group-item">
+                                    <strong>Email:</strong> {{ owner.email|default:"No registrado" }}
+                                </li>
+                            </ul>
+                        {% else %}
+                            <p class="text-muted">No hay dueño principal registrado.</p>
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+
+            <!-- Acciones Rápidas -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Acciones Rápidas</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <!-- Botón de Receta Médica -->
+                        <a href="{% url 'clinical_records:create_prescription' attention.pk %}" class="btn btn-primary">
+                            <i class="bi bi-prescription2"></i>
+                            Nueva Receta Médica
+                        </a>
+                        
+                        <!-- Ver Recetas Existentes -->
+                        {% if attention.prescriptions.exists %}
+                        <a href="{% url 'clinical_records:prescription_list' %}?search_field=pet_name&search_value={{ attention.pet.name }}" class="btn btn-outline-primary">
+                            <i class="bi bi-list-ul"></i>
+                            Ver Recetas ({{ attention.prescriptions.count }})
+                        </a>
+                        {% endif %}
+                        
+                        <!-- Botón de Evolución Hospitalaria -->
+                        <a href="{% url 'daily_care:evolution_sheet' %}?attention_id={{ attention.pk }}&pet_id={{ attention.pet.pk }}&veterinarian_id={{ attention.veterinarian.pk }}" class="btn btn-success">
+                            <i class="bi bi-clipboard-data"></i>
+                            Evolución Hospitalaria
+                        </a>
+                        
+                        <!-- Botón de Alta del Paciente -->
+                        {% if not attention.discharge %}
+                            {% if attention.status != 'completed' %}
+                            <a href="{% url 'clinical_records:patient_discharge' attention_id=attention.pk %}" class="btn btn-warning">
+                                <i class="bi bi-clipboard-check"></i>
+                                Alta del Paciente
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'clinical_records:discharge_detail' discharge_id=attention.discharge.id %}" class="btn btn-info">
+                                <i class="bi bi-eye"></i>
+                                Ver Alta Registrada
+                            </a>
+                        {% endif %}
+                        
+                        <a href="{% url 'clinical_records:attention_create_for_pet' attention.pet.pk %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-plus-circle"></i> Nueva Atención para {{ attention.pet.name }}
+                        </a>
+                        <a href="{% url 'clients_pets:pet_detail' attention.pet.pk %}" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-paw"></i>
+                            Ver Perfil de {{ attention.pet.name }}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

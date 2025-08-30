@@ -1,0 +1,488 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Alta del Paciente - {{ pet.name }}{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+<style>
+    .discharge-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    
+    .patient-info-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        border-left: 4px solid #667eea;
+    }
+    
+    .discharge-form-card {
+        background: white;
+        border-radius: 10px;
+        padding: 2rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+    
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+    }
+    
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+        padding: 0.75rem 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    
+    .btn-discharge {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 8px;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        color: white;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-discharge:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+    
+    .btn-secondary {
+        border-radius: 8px;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+    }
+    
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f8f9fa;
+    }
+    
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #6c757d;
+    }
+    
+    .info-value {
+        color: #495057;
+        font-weight: 500;
+    }
+    
+    .alert-info {
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        border: none;
+        border-radius: 10px;
+        color: #1565c0;
+    }
+    
+    .discharge-type-help {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.5rem;
+        padding: 0.75rem;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border-left: 3px solid #667eea;
+    }
+    
+    .required-field::after {
+        content: " *";
+        color: #dc3545;
+        font-weight: bold;
+    }
+    
+    .character-count {
+        font-size: 0.875rem;
+        color: #6c757d;
+        text-align: right;
+        margin-top: 0.25rem;
+    }
+    
+    .modal-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px 10px 0 0;
+    }
+    
+    .modal-content {
+        border-radius: 10px;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="discharge-card">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-2">
+                    <i class="bi bi-clipboard-check me-3"></i>
+                    Alta del Paciente
+                </h1>
+                <p class="mb-0 opacity-75">
+                    Registrar el alta médica para {{ pet.name }}
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'clinical_records:attention_detail' pk=attention.id %}" class="btn btn-light">
+                    <i class="bi bi-arrow-left me-2"></i>
+                    Volver a la Atención
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Información del Paciente -->
+        <div class="col-lg-4">
+            <div class="patient-info-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-heart-pulse me-2 text-primary"></i>
+                    Información del Paciente
+                </h5>
+                
+                <div class="info-item">
+                    <span class="info-label">Mascota:</span>
+                    <span class="info-value">{{ pet.name }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Especie:</span>
+                    <span class="info-value">{{ pet.get_species_display }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Raza:</span>
+                    <span class="info-value">{{ pet.breed|default:"No especificada" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Propietario:</span>
+                    <span class="info-value">{{ owner.get_full_name }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">RUT:</span>
+                    <span class="info-value">{{ owner.rut }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Teléfono:</span>
+                    <span class="info-value">{{ owner.phone|default:"No registrado" }}</span>
+                </div>
+            </div>
+
+            <!-- Información de la Atención -->
+            <div class="patient-info-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-clipboard-data me-2 text-success"></i>
+                    Información de la Atención
+                </h5>
+                
+                <div class="info-item">
+                    <span class="info-label">Tipo:</span>
+                    <span class="info-value">{{ attention.get_attention_type_display }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Fecha:</span>
+                    <span class="info-value">{{ attention.date_time|date:"d/m/Y H:i" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Veterinario:</span>
+                    <span class="info-value">{{ veterinarian.get_full_name }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Duración:</span>
+                    <span class="info-value">{{ attention_duration.days }} días, {{ attention_duration.hours }} horas</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Signos Vitales:</span>
+                    <span class="info-value">{{ vital_signs_count }} registros</span>
+                </div>
+                
+                {% if hospitalization_attention %}
+                <div class="info-item">
+                    <span class="info-label">Hospitalización:</span>
+                    <span class="info-value">Sí</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Formulario de Alta -->
+        <div class="col-lg-8">
+            <div class="discharge-form-card">
+                <h5 class="mb-4">
+                    <i class="bi bi-clipboard-check me-2 text-primary"></i>
+                    Datos del Alta Médica
+                </h5>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <strong>Importante:</strong> Al registrar el alta, la atención cambiará automáticamente al estado "Completada" 
+                    y se generarán resúmenes automáticos de tratamientos y signos vitales.
+                </div>
+
+                <form method="post" id="dischargeForm">
+                    {% csrf_token %}
+                    
+                    <!-- Tipo de Alta -->
+                    <div class="mb-4">
+                        <label for="{{ form.discharge_type.id_for_label }}" class="form-label required-field">
+                            {{ form.discharge_type.label }}
+                        </label>
+                        {{ form.discharge_type }}
+                        {% if form.discharge_type.help_text %}
+                            <div class="form-text">{{ form.discharge_type.help_text }}</div>
+                        {% endif %}
+                        {% if form.discharge_type.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.discharge_type.errors.0 }}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="discharge-type-help" id="dischargeTypeHelp" style="display: none;">
+                            <div id="dischargeTypeDescription"></div>
+                        </div>
+                    </div>
+
+                    <!-- Atención Hospitalaria Relacionada -->
+                    {% if form.hospitalization_attention.field.queryset %}
+                    <div class="mb-4">
+                        <label for="{{ form.hospitalization_attention.id_for_label }}" class="form-label">
+                            {{ form.hospitalization_attention.label }}
+                        </label>
+                        {{ form.hospitalization_attention }}
+                        {% if form.hospitalization_attention.help_text %}
+                            <div class="form-text">{{ form.hospitalization_attention.help_text }}</div>
+                        {% endif %}
+                        {% if form.hospitalization_attention.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.hospitalization_attention.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Observaciones del Alta -->
+                    <div class="mb-4">
+                        <label for="{{ form.discharge_observations.id_for_label }}" class="form-label">
+                            {{ form.discharge_observations.label }}
+                        </label>
+                        {{ form.discharge_observations }}
+                        <div class="character-count">
+                            <span id="charCount">0</span>/1000 caracteres
+                        </div>
+                        {% if form.discharge_observations.help_text %}
+                            <div class="form-text">{{ form.discharge_observations.help_text }}</div>
+                        {% endif %}
+                        {% if form.discharge_observations.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.discharge_observations.errors.0 }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Botones -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'clinical_records:attention_detail' pk=attention.id %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>
+                            Cancelar
+                        </a>
+                        
+                        <button type="button" class="btn btn-discharge" onclick="showDischargeConfirmation()">
+                            <i class="bi bi-clipboard-check me-2"></i>
+                            Registrar Alta del Paciente
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmación -->
+<div class="modal fade" id="dischargeConfirmationModal" tabindex="-1" aria-labelledby="dischargeConfirmationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dischargeConfirmationModalLabel">
+                    <i class="bi bi-clipboard-check me-2"></i>
+                    Confirmar Alta del Paciente
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Atención:</strong> Esta acción cambiará el estado de la atención a "Completada" y no se podrá deshacer.
+                </div>
+                
+                <h6 class="mb-3">Resumen del Alta:</h6>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Paciente:</strong> {{ pet.name }}<br>
+                        <strong>Propietario:</strong> {{ owner.get_full_name }}<br>
+                        <strong>Fecha de Atención:</strong> {{ attention.date_time|date:"d/m/Y H:i" }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Tipo de Alta:</strong> <span id="modalDischargeType"></span><br>
+                        <strong>Veterinario:</strong> {{ veterinarian.get_full_name }}<br>
+                        <strong>Duración:</strong> {{ attention_duration.days }} días
+                    </div>
+                </div>
+                
+                <div class="mt-3" id="modalObservations" style="display: none;">
+                    <strong>Observaciones:</strong>
+                    <div class="bg-light p-2 rounded mt-1" id="modalObservationsText"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>
+                    Cancelar
+                </button>
+                <button type="button" class="btn btn-discharge" onclick="submitDischarge()">
+                    <i class="bi bi-check-circle me-2"></i>
+                    Confirmar Alta
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+$(document).ready(function() {
+    // Inicializar Select2
+    $('.select2-enabled').select2({
+        theme: 'bootstrap-5',
+        width: '100%'
+    });
+    
+    // Contador de caracteres
+    $('#{{ form.discharge_observations.id_for_label }}').on('input', function() {
+        const count = $(this).val().length;
+        $('#charCount').text(count);
+        
+        if (count > 1000) {
+            $('#charCount').addClass('text-danger');
+        } else {
+            $('#charCount').removeClass('text-danger');
+        }
+    });
+    
+    // Mostrar ayuda según tipo de alta
+    $('#{{ form.discharge_type.id_for_label }}').on('change', function() {
+        const value = $(this).val();
+        const helpDiv = $('#dischargeTypeHelp');
+        const descDiv = $('#dischargeTypeDescription');
+        
+        if (value) {
+            let description = '';
+            switch(value) {
+                case 'NORMAL':
+                    description = '<strong>Alta Normal:</strong> El paciente ha sido tratado exitosamente y está en condiciones de regresar a casa. Se recomienda incluir instrucciones de cuidado post-alta.';
+                    break;
+                case 'WITHDRAWAL':
+                    description = '<strong>Alta por Retiro:</strong> El propietario ha decidido retirar al paciente antes de completar el tratamiento. Es importante documentar los motivos y el estado actual del paciente.';
+                    break;
+                case 'DEATH':
+                    description = '<strong>Alta por Fallecimiento:</strong> El paciente falleció durante la atención. Se debe documentar las causas y circunstancias del fallecimiento.';
+                    break;
+            }
+            
+            descDiv.html(description);
+            helpDiv.show();
+        } else {
+            helpDiv.hide();
+        }
+    });
+    
+    // Trigger inicial
+    $('#{{ form.discharge_type.id_for_label }}').trigger('change');
+});
+
+function showDischargeConfirmation() {
+    // Validar formulario
+    const dischargeType = $('#{{ form.discharge_type.id_for_label }}').val();
+    
+    if (!dischargeType) {
+        alert('Por favor seleccione un tipo de alta.');
+        return;
+    }
+    
+    // Actualizar modal con datos
+    const dischargeTypeText = $('#{{ form.discharge_type.id_for_label }} option:selected').text();
+    $('#modalDischargeType').text(dischargeTypeText);
+    
+    const observations = $('#{{ form.discharge_observations.id_for_label }}').val().trim();
+    if (observations) {
+        $('#modalObservations').show();
+        $('#modalObservationsText').text(observations);
+    } else {
+        $('#modalObservations').hide();
+    }
+    
+    // Mostrar modal
+    $('#dischargeConfirmationModal').modal('show');
+}
+
+function submitDischarge() {
+    // Mostrar loading
+    const submitBtn = $('.btn-discharge');
+    const originalText = submitBtn.html();
+    submitBtn.html('<i class="spinner-border spinner-border-sm me-2"></i>Procesando...');
+    submitBtn.prop('disabled', true);
+    
+    // Enviar formulario
+    $('#dischargeForm').submit();
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,258 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .template-card {
+        border: 1px solid #e3e6f0;
+        border-radius: 0.35rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+        background: #fff;
+    }
+    
+    .template-card:hover {
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .template-header {
+        background: linear-gradient(135deg, #36b9cc 0%, #258391 100%);
+        color: white;
+        padding: 1rem;
+        border-radius: 0.35rem 0.35rem 0 0;
+    }
+    
+    .template-body {
+        padding: 1rem;
+    }
+    
+    .species-badge {
+        background: #e2e3e5;
+        color: #383d41;
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        margin-left: 0.5rem;
+    }
+    
+    .default-badge {
+        background: #d1ecf1;
+        color: #0c5460;
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        margin-left: 0.5rem;
+    }
+    
+    .btn-create-template {
+        background: linear-gradient(135deg, #1cc88a 0%, #13855c 100%);
+        border: none;
+        color: white;
+        font-weight: 600;
+        border-radius: 0.35rem;
+        box-shadow: 0 0.15rem 1.75rem 0 rgba(28, 200, 138, 0.15);
+    }
+    
+    .btn-create-template:hover {
+        background: linear-gradient(135deg, #13855c 0%, #1cc88a 100%);
+        color: white;
+        transform: translateY(-1px);
+        box-shadow: 0 0.25rem 2rem 0 rgba(28, 200, 138, 0.25);
+    }
+    
+    .filters-card {
+        background: #f8f9fc;
+        border: 1px solid #e3e6f0;
+        border-radius: 0.35rem;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .status-active {
+        color: #1cc88a;
+    }
+    
+    .status-inactive {
+        color: #e74a3b;
+    }
+    
+    .parameter-list {
+        max-height: 100px;
+        overflow-y: auto;
+        font-size: 0.875rem;
+    }
+    
+    .parameter-item {
+        background: #f8f9fc;
+        border: 1px solid #e3e6f0;
+        border-radius: 0.25rem;
+        padding: 0.25rem 0.5rem;
+        margin: 0.25rem;
+        display: inline-block;
+        font-size: 0.75rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="bi bi-clipboard-data me-2"></i>{{ title }}
+        </h1>
+        <div>
+            <a href="{% url 'clinical_records:vital_signs_parameters_list' %}" class="btn btn-outline-primary me-2">
+                <i class="bi bi-sliders me-2"></i>Gestionar Parámetros
+            </a>
+            <a href="{% url 'clinical_records:vital_signs_template_create' %}" class="btn btn-create-template">
+                <i class="bi bi-plus-circle me-2"></i>Nueva Plantilla
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters-card">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Especie</label>
+                <select name="species" class="form-control">
+                    <option value="">Todas las especies</option>
+                    {% for value, label in species_choices %}
+                        <option value="{{ value }}" {% if request.GET.species == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Estado</label>
+                <select name="is_active" class="form-control">
+                    <option value="">Todas</option>
+                    <option value="true" {% if request.GET.is_active == 'true' %}selected{% endif %}>Activas</option>
+                    <option value="false" {% if request.GET.is_active == 'false' %}selected{% endif %}>Inactivas</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search me-2"></i>Filtrar
+                </button>
+                <a href="{% url 'clinical_records:vital_signs_templates_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle me-2"></i>Limpiar
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Lista de plantillas -->
+    {% if templates %}
+        <div class="row">
+            {% for template in templates %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="template-card">
+                        <div class="template-header">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ template.name }}</h6>
+                                    <span class="species-badge">{{ template.get_species_display }}</span>
+                                    {% if template.is_default %}
+                                        <span class="default-badge">Por defecto</span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end">
+                                    {% if template.is_active %}
+                                        <i class="bi bi-check-circle status-active" title="Activa"></i>
+                                    {% else %}
+                                        <i class="bi bi-x-circle status-inactive" title="Inactiva"></i>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="template-body">
+                            {% if template.description %}
+                                <p class="text-muted small mb-3">{{ template.description }}</p>
+                            {% endif %}
+                            
+                            <div class="mb-3">
+                                <strong class="small">Parámetros incluidos:</strong>
+                                <div class="parameter-list mt-2">
+                                    {% for param_rel in template.vitalsigntemplateparameter_set.all %}
+                                        <span class="parameter-item">
+                                            {{ param_rel.parameter.name }}
+                                            {% if param_rel.parameter.get_display_unit %}
+                                                ({{ param_rel.parameter.get_display_unit }})
+                                            {% endif %}
+                                        </span>
+                                    {% empty %}
+                                        <span class="text-muted small">No hay parámetros configurados</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            
+                            <div class="row text-sm">
+                                <div class="col-6">
+                                    <strong>Creado por:</strong><br>
+                                    <span class="text-muted">{{ template.created_by.get_full_name|default:template.created_by.username }}</span>
+                                </div>
+                                <div class="col-6">
+                                    <strong>Fecha:</strong><br>
+                                    <span class="text-muted">{{ template.created_at|date:"d/m/Y" }}</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Acciones -->
+                            <div class="mt-3 d-flex justify-content-end">
+                                <a href="#" class="btn btn-sm btn-outline-primary me-2" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="#" class="btn btn-sm btn-outline-info me-2" title="Duplicar">
+                                    <i class="bi bi-files"></i>
+                                </a>
+                                <a href="#" class="btn btn-sm btn-outline-danger" title="Eliminar"
+                                   onclick="return confirm('¿Está seguro de eliminar esta plantilla?')">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-clipboard-data text-muted" style="font-size: 4rem;"></i>
+            <h4 class="text-muted mt-3">No hay plantillas configuradas</h4>
+            <p class="text-muted">Comience creando plantillas de signos vitales para agilizar el registro.</p>
+            <a href="{% url 'clinical_records:vital_signs_template_create' %}" class="btn btn-create-template">
+                <i class="bi bi-plus-circle me-2"></i>Crear Primera Plantilla
+            </a>
+        </div>
+    {% endif %}
+    
+    <!-- Información adicional -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                <strong>Información:</strong> Las plantillas permiten definir conjuntos de parámetros de signos vitales 
+                que se aplicarán automáticamente según la especie de la mascota. Esto agiliza el proceso de registro 
+                durante las atenciones médicas.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Funcionalidad adicional para las plantillas
+    console.log('Plantillas de signos vitales cargadas');
+});
+</script>
+{% endblock %}
+

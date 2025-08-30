@@ -1,0 +1,521 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Detalle de Alta - {{ discharge.attention.pet.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .discharge-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    
+    .info-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        border-left: 4px solid #667eea;
+    }
+    
+    .summary-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+    
+    .discharge-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+    
+    .discharge-normal {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .discharge-withdrawal {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .discharge-death {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f8f9fa;
+    }
+    
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #6c757d;
+        flex: 0 0 40%;
+    }
+    
+    .info-value {
+        color: #495057;
+        font-weight: 500;
+        flex: 1;
+        text-align: right;
+    }
+    
+    .summary-section {
+        margin-bottom: 2rem;
+    }
+    
+    .summary-content {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 1rem;
+        white-space: pre-line;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        line-height: 1.6;
+    }
+    
+    .btn-action {
+        border-radius: 8px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        margin: 0.25rem;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .documents-section {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+    
+    .document-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+    }
+    
+    .document-item:last-child {
+        margin-bottom: 0;
+    }
+    
+    .document-info {
+        flex: 1;
+    }
+    
+    .document-type {
+        font-weight: 600;
+        color: #495057;
+    }
+    
+    .document-date {
+        font-size: 0.875rem;
+        color: #6c757d;
+    }
+    
+    .stats-row {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-item {
+        text-align: center;
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #667eea;
+    }
+    
+    .stat-label {
+        font-size: 0.875rem;
+        color: #6c757d;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="discharge-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-2">
+                    <i class="bi bi-clipboard-check me-3"></i>
+                    Detalle de Alta
+                </h1>
+                <p class="mb-0 opacity-75">
+                    {{ discharge.attention.pet.name }} - {{ discharge.get_discharge_type_display }}
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                <span class="discharge-badge discharge-{{ discharge.discharge_type|lower }}">
+                    {% if discharge.discharge_type == 'NORMAL' %}
+                        <i class="bi bi-check-circle me-1"></i>
+                    {% elif discharge.discharge_type == 'WITHDRAWAL' %}
+                        <i class="bi bi-arrow-left-circle me-1"></i>
+                    {% else %}
+                        <i class="bi bi-x-circle me-1"></i>
+                    {% endif %}
+                    {{ discharge.get_discharge_type_display }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas Rápidas -->
+    <div class="stats-row">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">{{ discharge.duration_days }}</div>
+                    <div class="stat-label">Días de Atención</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">{{ discharge.attention.vital_sign_readings.count }}</div>
+                    <div class="stat-label">Signos Vitales</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">{{ documents.count }}</div>
+                    <div class="stat-label">Documentos</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-item">
+                    <div class="stat-number">
+                        {% if discharge.hospitalization_attention %}1{% else %}0{% endif %}
+                    </div>
+                    <div class="stat-label">Hospitalización</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Información del Alta -->
+        <div class="col-lg-4">
+            <!-- Datos del Paciente -->
+            <div class="info-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-heart-pulse me-2 text-primary"></i>
+                    Información del Paciente
+                </h5>
+                
+                <div class="info-item">
+                    <span class="info-label">Mascota:</span>
+                    <span class="info-value">{{ pet.name }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Especie:</span>
+                    <span class="info-value">{{ pet.get_species_display }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Raza:</span>
+                    <span class="info-value">{{ pet.breed|default:"No especificada" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Propietario:</span>
+                    <span class="info-value">{{ owner.get_full_name }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">RUT:</span>
+                    <span class="info-value">{{ owner.rut }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Teléfono:</span>
+                    <span class="info-value">{{ owner.phone|default:"No registrado" }}</span>
+                </div>
+            </div>
+
+            <!-- Datos del Alta -->
+            <div class="info-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-clipboard-data me-2 text-success"></i>
+                    Datos del Alta
+                </h5>
+                
+                <div class="info-item">
+                    <span class="info-label">Tipo de Alta:</span>
+                    <span class="info-value">{{ discharge.get_discharge_type_display }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Fecha de Alta:</span>
+                    <span class="info-value">{{ discharge.discharge_date|date:"d/m/Y H:i" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Dado de alta por:</span>
+                    <span class="info-value">{{ discharge.discharged_by.get_full_name }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Atención desde:</span>
+                    <span class="info-value">{{ attention.date_time|date:"d/m/Y H:i" }}</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Duración:</span>
+                    <span class="info-value">{{ discharge.duration_days }} días</span>
+                </div>
+                
+                <div class="info-item">
+                    <span class="info-label">Estado Atención:</span>
+                    <span class="info-value">{{ discharge.get_attention_status_display }}</span>
+                </div>
+            </div>
+
+            <!-- Acciones -->
+            <div class="info-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-gear me-2 text-warning"></i>
+                    Acciones
+                </h5>
+                
+                <div class="d-grid gap-2">
+                    <a href="{% url 'clinical_records:discharge_summary_pdf' discharge_id=discharge.id %}" 
+                       class="btn btn-primary btn-action" target="_blank">
+                        <i class="bi bi-file-pdf me-2"></i>
+                        Generar PDF de Alta
+                    </a>
+                    
+                    <a href="{% url 'clinical_records:attention_detail' pk=attention.id %}" 
+                       class="btn btn-outline-primary btn-action">
+                        <i class="bi bi-eye me-2"></i>
+                        Ver Atención Original
+                    </a>
+                    
+                    {% if discharge.hospitalization_attention %}
+                    <a href="{% url 'daily_care:evolution_sheet' attention_id=discharge.hospitalization_attention.id %}" 
+                       class="btn btn-outline-success btn-action">
+                        <i class="bi bi-clipboard-pulse me-2"></i>
+                        Ver Evolución Hospitalaria
+                    </a>
+                    {% endif %}
+                    
+                    <a href="{% url 'clinical_records:discharge_list' %}" 
+                       class="btn btn-outline-secondary btn-action">
+                        <i class="bi bi-list me-2"></i>
+                        Ver Todas las Altas
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resúmenes y Documentos -->
+        <div class="col-lg-8">
+            <!-- Observaciones del Alta -->
+            {% if discharge.discharge_observations %}
+            <div class="summary-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-chat-text me-2 text-info"></i>
+                    Observaciones del Alta
+                </h5>
+                <div class="summary-content">{{ discharge.discharge_observations }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Resumen de Tratamientos -->
+            {% if discharge.treatments_summary %}
+            <div class="summary-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-capsule me-2 text-success"></i>
+                    Resumen de Tratamientos
+                </h5>
+                <div class="summary-content">{{ discharge.treatments_summary }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Resumen de Signos Vitales -->
+            {% if discharge.vital_signs_summary %}
+            <div class="summary-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-heart-pulse me-2 text-danger"></i>
+                    Resumen de Signos Vitales
+                </h5>
+                <div class="summary-content">{{ discharge.vital_signs_summary }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Resumen de Productos y Servicios -->
+            {% if discharge.products_services_summary %}
+            <div class="summary-card">
+                <h5 class="mb-3">
+                    <i class="bi bi-box me-2 text-warning"></i>
+                    Productos y Servicios
+                </h5>
+                <div class="summary-content">{{ discharge.products_services_summary }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Documentos Asociados -->
+            <div class="documents-section">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-earmark-text me-2 text-primary"></i>
+                        Documentos Asociados
+                    </h5>
+                    {% if can_edit %}
+                    <button class="btn btn-outline-primary btn-sm" onclick="uploadDocument()">
+                        <i class="bi bi-plus-circle me-1"></i>
+                        Agregar Documento
+                    </button>
+                    {% endif %}
+                </div>
+
+                {% if documents %}
+                    {% for document in documents %}
+                    <div class="document-item">
+                        <div class="document-info">
+                            <div class="document-type">{{ document.get_document_type_display }}</div>
+                            <div class="document-date">
+                                Subido el {{ document.created_at|date:"d/m/Y H:i" }} por {{ document.created_by.get_full_name }}
+                            </div>
+                        </div>
+                        <div>
+                            <a href="{{ document.file_path.url }}" class="btn btn-outline-primary btn-sm" target="_blank">
+                                <i class="bi bi-download me-1"></i>
+                                Descargar
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-file-earmark-x display-4"></i>
+                        <p class="mt-2">No hay documentos asociados a esta alta.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para subir documentos -->
+<div class="modal fade" id="uploadDocumentModal" tabindex="-1" aria-labelledby="uploadDocumentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="uploadDocumentModalLabel">
+                    <i class="bi bi-cloud-upload me-2"></i>
+                    Subir Documento
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="uploadDocumentForm" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="documentType" class="form-label">Tipo de Documento</label>
+                        <select class="form-select" id="documentType" name="document_type" required>
+                            <option value="">Seleccione un tipo</option>
+                            <option value="DISCHARGE_SUMMARY">Resumen de Alta</option>
+                            <option value="PRESCRIPTION">Receta Médica</option>
+                            <option value="INSTRUCTIONS">Instrucciones de Cuidado</option>
+                            <option value="CERTIFICATE">Certificado Médico</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="documentFile" class="form-label">Archivo</label>
+                        <input type="file" class="form-control" id="documentFile" name="file_path" 
+                               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" required>
+                        <div class="form-text">Formatos permitidos: PDF, DOC, DOCX, JPG, PNG</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-cloud-upload me-2"></i>
+                        Subir Documento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function uploadDocument() {
+    $('#uploadDocumentModal').modal('show');
+}
+
+$('#uploadDocumentForm').on('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const submitBtn = $(this).find('button[type="submit"]');
+    const originalText = submitBtn.html();
+    
+    submitBtn.html('<i class="spinner-border spinner-border-sm me-2"></i>Subiendo...');
+    submitBtn.prop('disabled', true);
+    
+    $.ajax({
+        url: '{% url "clinical_records:upload_discharge_document" discharge_id=discharge.id %}',
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(response) {
+            if (response.success) {
+                alert('Documento subido exitosamente');
+                location.reload();
+            } else {
+                alert('Error al subir el documento: ' + (response.error || 'Error desconocido'));
+            }
+        },
+        error: function() {
+            alert('Error al subir el documento');
+        },
+        complete: function() {
+            submitBtn.html(originalText);
+            submitBtn.prop('disabled', false);
+        }
+    });
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,161 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Listado de Mascotas{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-paw"></i>
+                        Listado de Mascotas
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Gestión de todas las mascotas registradas en el sistema.
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'clients_pets:pet_create' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i>
+                        Nueva Mascota
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Mascotas Registradas</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="mb-4">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <input type="text" name="search" class="form-control" placeholder="Buscar por nombre, chip, dueño..." value="{{ request.GET.search }}">
+                    </div>
+                    <div class="col-md-3">
+                        <select name="species" class="form-select">
+                            <option value="">Todas las Especies</option>
+                            {% for key, value in species_choices %}
+                                <option value="{{ key }}" {% if request.GET.species == key %}selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="gender" class="form-select">
+                            <option value="">Todos los Sexos</option>
+                            {% for key, value in gender_choices %}
+                                <option value="{{ key }}" {% if request.GET.gender == key %}selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i>
+                            Buscar
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            {% if pets %}
+            <div class="table-responsive">
+                <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Especie</th>
+                            <th>Raza</th>
+                            <th>Sexo</th>
+                            <th>Edad</th>
+                            <th>Dueño Principal</th>
+                            <th>Chip</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pet in pets %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'clients_pets:pet_detail' pet.pk %}">
+                                    {{ pet.name }}
+                                </a>
+                            </td>
+                            <td>{{ pet.get_species_display }}</td>
+                            <td>{{ pet.breed|default:"N/A" }}</td>
+                            <td>{{ pet.get_gender_display }}</td>
+                            <td>
+                                {{ pet.get_age }}
+                            </td>
+                            <td>
+                                {% if pet.primary_ownership_cache %}
+                                    <a href="{% url 'clients_pets:owner_detail' pet.primary_ownership_cache.0.owner.pk %}">
+                                        {{ pet.primary_ownership_cache.0.owner.first_name }} {{ pet.primary_ownership_cache.0.owner.last_name }}
+                                    </a>
+                                {% else %}
+                                    {% with primary_owner=pet.get_primary_owner %}
+                                        {% if primary_owner %}
+                                            <a href="{% url 'clients_pets:owner_detail' primary_owner.pk %}">
+                                                {{ primary_owner.first_name }} {{ primary_owner.last_name }}
+                                            </a>
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    {% endwith %}
+                                {% endif %}
+                            </td>
+                            <td>{{ pet.chip_number|default:"N/A" }}</td>
+                            <td>
+                                <a href="{% url 'clients_pets:pet_edit' pet.pk %}" class="btn btn-info btn-sm">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'clients_pets:pet_delete' pet.pk %}" class="btn btn-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginación -->
+            <nav aria-label="Page navigation example">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.species %}&species={{ request.GET.species }}{% endif %}{% if request.GET.gender %}&gender={{ request.GET.gender }}{% endif %}">Anterior</a>
+                        </li>
+                    {% endif %}
+
+                    {% for i in page_obj.paginator.page_range %}
+                        {% if page_obj.number == i %}
+                            <li class="page-item active"><a class="page-link" href="#">{{ i }}</a></li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ i }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.species %}&species={{ request.GET.species }}{% endif %}{% if request.GET.gender %}&gender={{ request.GET.gender }}{% endif %}">{{ i }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.species %}&species={{ request.GET.species }}{% endif %}{% if request.GET.gender %}&gender={{ request.GET.gender }}{% endif %}">Siguiente</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No se encontraron mascotas que coincidan con los criterios de búsqueda.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

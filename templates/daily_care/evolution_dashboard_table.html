@@ -1,0 +1,369 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Evoluciones Hospitalarias - Vista Tabla{% endblock %}
+
+{% block extra_css %}
+<!-- DataTables CSS -->
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.bootstrap5.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
+
+<style>
+    .avatar-sm {
+        width: 40px;
+        height: 40px;
+    }
+    
+    .avatar-title {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        color: white;
+    }
+    
+    .table-responsive {
+        border-radius: 0.5rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .dataTables_wrapper .dataTables_length select,
+    .dataTables_wrapper .dataTables_filter input {
+        border: 1px solid #ced4da;
+        border-radius: 0.375rem;
+        padding: 0.375rem 0.75rem;
+    }
+    
+    .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+        background: var(--bs-primary) !important;
+        border-color: var(--bs-primary) !important;
+        color: white !important;
+    }
+    
+    .view-toggle {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 0.5rem;
+        color: white;
+        padding: 0.5rem 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .view-toggle:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        color: white;
+    }
+    
+    .filters-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="fas fa-table me-2 text-primary"></i>
+                        Evoluciones Hospitalarias - Vista Tabla
+                    </h1>
+                    <p class="text-muted mb-0">Gestión de fichas de evolución intrahospitalaria en formato tabla</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <!-- Botón para cambiar a vista cards -->
+                    <a href="{% url 'daily_care:evolution_dashboard' %}" class="btn view-toggle">
+                        <i class="fas fa-th-large me-2"></i>
+                        Vista Cards
+                    </a>
+                    <!-- Botón nueva atención -->
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#newAttentionModal">
+                        <i class="fas fa-plus me-2"></i>
+                        Nueva Atención
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card filters-card">
+                <div class="card-body">
+                    <h6 class="card-title mb-3">
+                        <i class="fas fa-filter me-2"></i>
+                        Filtros de Búsqueda
+                    </h6>
+                    <form method="GET" id="filtersForm">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label for="search" class="form-label">Búsqueda General</label>
+                                <input type="text" class="form-control" id="search" name="search" 
+                                       value="{{ current_search }}" placeholder="Buscar paciente, veterinario...">
+                            </div>
+                            <div class="col-md-3">
+                                <label for="clinic" class="form-label">Clínica</label>
+                                <select class="form-select select2" id="clinic" name="clinic">
+                                    <option value="">Todas las clínicas</option>
+                                    {% for clinic in clinics %}
+                                        <option value="{{ clinic.id }}" {% if current_clinic == clinic.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ clinic.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="veterinarian" class="form-label">Veterinario</label>
+                                <select class="form-select select2" id="veterinarian" name="veterinarian">
+                                    <option value="">Todos los veterinarios</option>
+                                    {% for vet in veterinarians %}
+                                        <option value="{{ vet.id }}" {% if current_veterinarian == vet.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ vet.first_name }} {{ vet.last_name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="status" class="form-label">Estado</label>
+                                <select class="form-select select2" id="status" name="status">
+                                    <option value="">Todos los estados</option>
+                                    {% for status_key, status_label in status_choices %}
+                                        <option value="{{ status_key }}" {% if current_status == status_key %}selected{% endif %}>
+                                            {{ status_label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fas fa-search me-2"></i>
+                                    Filtrar
+                                </button>
+                                <a href="{% url 'daily_care:evolution_dashboard_table' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times me-2"></i>
+                                    Limpiar
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Total de evoluciones:</strong> {{ total_count }} registros encontrados
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Evoluciones -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="evolutionsTable" class="table table-striped table-hover" style="width:100%">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Paciente</th>
+                                    <th>Propietario</th>
+                                    <th>Veterinario/Clínica</th>
+                                    <th>Fecha/Duración</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for attention in attentions %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm me-2">
+                                                <div class="avatar-title bg-primary rounded-circle">
+                                                    {{ attention.patient.name|first|upper }}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">{{ attention.patient.name }}</h6>
+                                                <small class="text-muted">{{ attention.patient.species }} - {{ attention.patient.breed }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% with primary_owner=attention.patient.get_primary_owner %}
+                                            {% if primary_owner %}
+                                                {{ primary_owner.first_name }} {{ primary_owner.last_name }}
+                                            {% else %}
+                                                <span class="text-muted">Sin propietario</span>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <div class="fw-medium">{{ attention.veterinarian.first_name }} {{ attention.veterinarian.last_name }}</div>
+                                            <small class="text-muted">{{ attention.clinic.name }}</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <div class="fw-medium">{{ attention.start_date|date:"d/m/Y" }}</div>
+                                            <small class="text-muted">
+                                                {% if attention.end_date %}
+                                                    {% with duration=attention.end_date|timeuntil:attention.start_date %}
+                                                        {{ duration }}
+                                                    {% endwith %}
+                                                {% else %}
+                                                    {% with duration=attention.start_date|timesince %}
+                                                        {{ duration }} (en curso)
+                                                    {% endwith %}
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if attention.is_active and not attention.end_date %}
+                                            <span class="badge bg-success">Activa</span>
+                                        {% elif not attention.is_active %}
+                                            <span class="badge bg-danger">Cancelada</span>
+                                        {% elif attention.end_date %}
+                                            <span class="badge bg-primary">Completada</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Desconocido</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url 'daily_care:evolution_sheet' %}?attention_id={{ attention.id }}&pet_id={{ attention.patient.id }}&veterinarian_id={{ attention.veterinarian.id }}" 
+                                               class="btn btn-sm btn-primary" title="Ver Evolución">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{% url 'daily_care:evolution_sheet' %}?attention_id={{ attention.id }}&pet_id={{ attention.patient.id }}&veterinarian_id={{ attention.veterinarian.id }}" 
+                                               class="btn btn-sm btn-success" title="Editar">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        <div class="text-muted">
+                                            <i class="fas fa-inbox fa-3x mb-3"></i>
+                                            <p class="mb-0">No se encontraron evoluciones hospitalarias</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nueva Atención (reutilizar del dashboard original) -->
+<div class="modal fade" id="newAttentionModal" tabindex="-1" aria-labelledby="newAttentionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newAttentionModalLabel">Nueva Atención Hospitalaria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Funcionalidad de nueva atención disponible en la vista principal.</p>
+                <a href="{% url 'daily_care:evolution_dashboard' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>
+                    Ir a Vista Cards para Crear
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- DataTables JS -->
+<script type="text/javascript" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script type="text/javascript" src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script type="text/javascript" src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+<script type="text/javascript" src="https://cdn.datatables.net/responsive/2.5.0/js/responsive.bootstrap5.min.js"></script>
+<script type="text/javascript" src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+<script type="text/javascript" src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap5.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    // Inicializar DataTable
+    $('#evolutionsTable').DataTable({
+        responsive: true,
+        pageLength: 25,
+        lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Todos"]],
+        language: {
+            url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+        },
+        order: [[3, 'desc']], // Ordenar por fecha descendente
+        columnDefs: [
+            {
+                targets: [5], // Columna de acciones
+                orderable: false,
+                searchable: false
+            }
+        ],
+        dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
+             '<"row"<"col-sm-12"tr>>' +
+             '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+        initComplete: function() {
+            // Personalizar el input de búsqueda
+            $('.dataTables_filter input').attr('placeholder', 'Buscar en la tabla...');
+            $('.dataTables_filter input').addClass('form-control');
+            
+            // Personalizar el select de longitud
+            $('.dataTables_length select').addClass('form-select');
+        }
+    });
+    
+    // Inicializar Select2 para los filtros
+    $('.select2').select2({
+        theme: 'bootstrap-5',
+        placeholder: function() {
+            return $(this).data('placeholder') || 'Seleccionar...';
+        },
+        allowClear: true
+    });
+    
+    // Auto-submit del formulario de filtros cuando cambian los selects
+    $('.select2').on('change', function() {
+        $('#filtersForm').submit();
+    });
+    
+    // Auto-submit del formulario cuando se escribe en el campo de búsqueda (con delay)
+    let searchTimeout;
+    $('#search').on('input', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(function() {
+            $('#filtersForm').submit();
+        }, 500);
+    });
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,100 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">{{ title }}</h1>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">{{ action }} Servicio</h6>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                
+                {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <strong>Error:</strong> Por favor, corrige los siguientes errores:
+                        <ul>
+                            {% for field in form %}
+                                {% if field.errors %}
+                                    {% for error in field.errors %}
+                                        <li>{{ field.label }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endif %}
+                            {% endfor %}
+                            {% if form.non_field_errors %}
+                                {% for error in form.non_field_errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            {% endif %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="id_name" class="form-label">{{ form.name.label }}</label>
+                        {{ form.name }}
+                        {% if form.name.help_text %}<small class="form-text text-muted">{{ form.name.help_text }}</small>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="id_category" class="form-label">{{ form.category.label }}</label>
+                        {{ form.category }}
+                        {% if form.category.help_text %}<small class="form-text text-muted">{{ form.category.help_text }}</small>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_description" class="form-label">{{ form.description.label }}</label>
+                    {{ form.description }}
+                    {% if form.description.help_text %}<small class="form-text text-muted">{{ form.description.help_text }}</small>{% endif %}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label for="id_price" class="form-label">{{ form.price.label }}</label>
+                        {{ form.price }}
+                        {% if form.price.help_text %}<small class="form-text text-muted">{{ form.price.help_text }}</small>{% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label for="id_duration_minutes" class="form-label">{{ form.duration_minutes.label }}</label>
+                        {{ form.duration_minutes }}
+                        {% if form.duration_minutes.help_text %}<small class="form-text text-muted">{{ form.duration_minutes.help_text }}</small>{% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3 form-check mt-4">
+                        {{ form.is_active }} <label class="form-check-label" for="id_is_active">{{ form.is_active.label }}</label>
+                        {% if form.is_active.help_text %}<small class="form-text text-muted">{{ form.is_active.help_text }}</small>{% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3 form-check">
+                        {{ form.requires_appointment }} <label class="form-check-label" for="id_requires_appointment">{{ form.requires_appointment.label }}</label>
+                        {% if form.requires_appointment.help_text %}<small class="form-text text-muted">{{ form.requires_appointment.help_text }}</small>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3 form-check">
+                        {{ form.requires_veterinarian }} <label class="form-check-label" for="id_requires_veterinarian">{{ form.requires_veterinarian.label }}</label>
+                        {% if form.requires_veterinarian.help_text %}<small class="form-text text-muted">{{ form.requires_veterinarian.help_text }}</small>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_notes" class="form-label">{{ form.notes.label }}</label>
+                    {{ form.notes }}
+                    {% if form.notes.help_text %}<small class="form-text text-muted">{{ form.notes.help_text }}</small>{% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-success me-2">{{ action }}</button>
+                <a href="{% url 'products_services:services_list' %}" class="btn btn-secondary">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

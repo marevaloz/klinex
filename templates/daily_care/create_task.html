@@ -1,0 +1,556 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% load daily_care_filters %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px 15px 0 0;
+    }
+    
+    .form-container {
+        background: white;
+        border-radius: 0 0 15px 15px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    
+    .template-card {
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .template-card:hover {
+        border-color: #007bff;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0,123,255,0.2);
+    }
+    
+    .template-card.selected {
+        border-color: #007bff;
+        background: #f8f9ff;
+    }
+    
+    .task-type-option {
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-bottom: 10px;
+    }
+    
+    .task-type-option:hover {
+        border-color: #007bff;
+        background: #f8f9ff;
+    }
+    
+    .task-type-option.selected {
+        border-color: #007bff;
+        background: #f8f9ff;
+    }
+    
+    .frequency-info {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 10px;
+    }
+    
+    .priority-selector {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .priority-option {
+        flex: 1;
+        min-width: 120px;
+        padding: 10px;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .priority-option:hover {
+        transform: translateY(-2px);
+    }
+    
+    .priority-option.low {
+        border-color: #6c757d;
+        color: #6c757d;
+    }
+    
+    .priority-option.low.selected {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .priority-option.normal {
+        border-color: #007bff;
+        color: #007bff;
+    }
+    
+    .priority-option.normal.selected {
+        background: #007bff;
+        color: white;
+    }
+    
+    .priority-option.high {
+        border-color: #ffc107;
+        color: #ffc107;
+    }
+    
+    .priority-option.high.selected {
+        background: #ffc107;
+        color: white;
+    }
+    
+    .priority-option.critical {
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+    
+    .priority-option.critical.selected {
+        background: #dc3545;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="form-header p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-0">
+                            <i class="bi bi-plus-circle me-2"></i>Nueva Tarea Diaria
+                        </h1>
+                        <p class="mb-0 opacity-75">Crear una nueva tarea para el control diario de mascotas</p>
+                    </div>
+                    <div>
+                        <a href="{% url 'daily_care:daily_schedule' %}" class="btn btn-outline-light">
+                            <i class="bi bi-arrow-left me-2"></i>Volver a Agenda
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Formulario principal -->
+        <div class="col-lg-8">
+            <div class="form-container p-4">
+                <form method="post" id="taskForm">
+                    {% csrf_token %}
+                    
+                    <!-- Selección de mascota -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="id_pet" class="form-label">
+                                <i class="bi bi-heart me-2"></i>Mascota *
+                            </label>
+                            <select name="pet_id" id="id_pet" class="form-select" required>
+                                <option value="">Seleccionar mascota...</option>
+                                {% for pet in pets %}
+                                <option value="{{ pet.id }}" 
+                                        {% if request.GET.pet_id == pet.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ pet.name }} - {{ pet.species|title }} 
+                                    ({{ pet.get_primary_owner.full_name|default:"Sin dueño" }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="id_assigned_to" class="form-label">
+                                <i class="bi bi-person me-2"></i>Asignar a
+                            </label>
+                            <select name="assigned_to" id="id_assigned_to" class="form-select">
+                                <option value="">Sin asignar</option>
+                                {% for user in assignable_users %}
+                                <option value="{{ user.id }}">
+                                    {{ user.get_full_name }} ({{ user.get_role_display }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Selección de tipo de tarea -->
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="bi bi-tag me-2"></i>Tipo de Tarea *
+                        </label>
+                        <div class="row">
+                            {% for task_type in task_types %}
+                            <div class="col-md-6 col-lg-4 mb-2">
+                                <div class="task-type-option" data-type-id="{{ task_type.id }}" 
+                                     style="border-left: 4px solid {{ task_type.color }};">
+                                    <div class="d-flex align-items-center">
+                                        <i class="bi bi-{{ task_type.icon }} me-2" 
+                                           style="color: {{ task_type.color }}; font-size: 1.2em;"></i>
+                                        <div>
+                                            <strong>{{ task_type.name }}</strong>
+                                            {% if task_type.description %}
+                                            <br><small class="text-muted">{{ task_type.description|truncatechars:50 }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="task_type_id" id="id_task_type" required>
+                    </div>
+
+                    <!-- Información básica -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label for="id_title" class="form-label">
+                                <i class="bi bi-card-text me-2"></i>Título *
+                            </label>
+                            <input type="text" name="title" id="id_title" class="form-control" 
+                                   placeholder="Título descriptivo de la tarea" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label for="id_description" class="form-label">
+                                <i class="bi bi-file-text me-2"></i>Descripción *
+                            </label>
+                            <textarea name="description" id="id_description" class="form-control" rows="3" 
+                                      placeholder="Descripción detallada de la tarea" required></textarea>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label for="id_instructions" class="form-label">
+                                <i class="bi bi-list-check me-2"></i>Instrucciones
+                            </label>
+                            <textarea name="instructions" id="id_instructions" class="form-control" rows="2" 
+                                      placeholder="Instrucciones específicas para ejecutar la tarea"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Programación -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label for="id_scheduled_date" class="form-label">
+                                <i class="bi bi-calendar me-2"></i>Fecha programada *
+                            </label>
+                            <input type="date" name="scheduled_date" id="id_scheduled_date" class="form-control" 
+                                   value="{{ request.GET.scheduled_date|default:today|date:'Y-m-d' }}" 
+                                   min="{{ today|date:'Y-m-d' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="id_scheduled_time" class="form-label">
+                                <i class="bi bi-clock me-2"></i>Hora programada *
+                            </label>
+                            <input type="time" name="scheduled_time" id="id_scheduled_time" class="form-control" 
+                                   value="{{ request.GET.scheduled_time|default:'09:00' }}" required>
+                        </div>
+                    </div>
+
+                    <!-- Prioridad -->
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="bi bi-exclamation-triangle me-2"></i>Prioridad
+                        </label>
+                        <div class="priority-selector">
+                            <div class="priority-option low" data-priority="low">
+                                <i class="bi bi-circle me-2"></i>Baja
+                            </div>
+                            <div class="priority-option normal selected" data-priority="normal">
+                                <i class="bi bi-dash-circle me-2"></i>Normal
+                            </div>
+                            <div class="priority-option high" data-priority="high">
+                                <i class="bi bi-exclamation-circle me-2"></i>Alta
+                            </div>
+                            <div class="priority-option critical" data-priority="critical">
+                                <i class="bi bi-exclamation-diamond me-2"></i>Crítica
+                            </div>
+                        </div>
+                        <input type="hidden" name="priority" id="id_priority" value="normal">
+                    </div>
+
+                    <!-- Configuración avanzada -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label for="id_frequency" class="form-label">
+                                <i class="bi bi-arrow-repeat me-2"></i>Frecuencia
+                            </label>
+                            <select name="frequency" id="id_frequency" class="form-select">
+                                <option value="once">Una vez</option>
+                                <option value="daily">Diario</option>
+                                <option value="weekly">Semanal</option>
+                                <option value="monthly">Mensual</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="id_estimated_duration" class="form-label">
+                                <i class="bi bi-stopwatch me-2"></i>Duración estimada (min)
+                            </label>
+                            <input type="number" name="estimated_duration" id="id_estimated_duration" 
+                                   class="form-control" value="15" min="1" max="480">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="id_alert_before_minutes" class="form-label">
+                                <i class="bi bi-bell me-2"></i>Alertar antes (min)
+                            </label>
+                            <input type="number" name="alert_before_minutes" id="id_alert_before_minutes" 
+                                   class="form-control" value="30" min="0" max="1440">
+                        </div>
+                    </div>
+
+                    <!-- Fecha límite para tareas recurrentes -->
+                    <div class="row mb-4" id="repeat-until-section" style="display: none;">
+                        <div class="col-md-6">
+                            <label for="id_repeat_until" class="form-label">
+                                <i class="bi bi-calendar-x me-2"></i>Repetir hasta
+                            </label>
+                            <input type="date" name="repeat_until" id="id_repeat_until" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check mt-4">
+                                <input type="checkbox" name="is_critical" id="id_is_critical" class="form-check-input">
+                                <label for="id_is_critical" class="form-check-label">
+                                    <i class="bi bi-exclamation-diamond me-2"></i>Tarea crítica
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones -->
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'daily_care:daily_schedule' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle me-2"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-2"></i>Crear Tarea
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Panel lateral con plantillas -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="card-title mb-0">
+                        <i class="bi bi-bookmark me-2"></i>Plantillas Rápidas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">
+                        Selecciona una plantilla para completar automáticamente los campos
+                    </p>
+                    
+                    <div id="templates-container">
+                        {% for template in templates %}
+                        <div class="template-card p-3 mb-2" data-template-id="{{ template.id }}">
+                            <div class="d-flex align-items-start">
+                                <i class="bi bi-{{ template.task_type.icon }} me-2 mt-1" 
+                                   style="color: {{ template.task_type.color }};"></i>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ template.name }}</h6>
+                                    <small class="text-muted">{{ template.task_type.name }}</small>
+                                    <p class="small mb-0 mt-1">{{ template.description|truncatechars:80 }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-4">
+                            <i class="bi bi-bookmark text-muted display-4"></i>
+                            <p class="mt-3 text-muted">No hay plantillas disponibles</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información de frecuencia -->
+            <div class="frequency-info mt-3" id="frequency-info" style="display: none;">
+                <h6><i class="bi bi-info-circle me-2"></i>Información de Frecuencia</h6>
+                <p class="small mb-0" id="frequency-description"></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Selección de tipo de tarea
+    document.querySelectorAll('.task-type-option').forEach(option => {
+        option.addEventListener('click', function() {
+            // Remover selección anterior
+            document.querySelectorAll('.task-type-option').forEach(opt => opt.classList.remove('selected'));
+            
+            // Seleccionar actual
+            this.classList.add('selected');
+            document.getElementById('id_task_type').value = this.dataset.typeId;
+            
+            // Cargar plantillas para este tipo
+            loadTemplatesForType(this.dataset.typeId);
+        });
+    });
+
+    // Selección de prioridad
+    document.querySelectorAll('.priority-option').forEach(option => {
+        option.addEventListener('click', function() {
+            // Remover selección anterior
+            document.querySelectorAll('.priority-option').forEach(opt => opt.classList.remove('selected'));
+            
+            // Seleccionar actual
+            this.classList.add('selected');
+            document.getElementById('id_priority').value = this.dataset.priority;
+        });
+    });
+
+    // Selección de plantilla
+    document.querySelectorAll('.template-card').forEach(card => {
+        card.addEventListener('click', function() {
+            // Remover selección anterior
+            document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+            
+            // Seleccionar actual
+            this.classList.add('selected');
+            
+            // Cargar datos de la plantilla
+            loadTemplateData(this.dataset.templateId);
+        });
+    });
+
+    // Manejo de frecuencia
+    document.getElementById('id_frequency').addEventListener('change', function() {
+        const frequency = this.value;
+        const repeatSection = document.getElementById('repeat-until-section');
+        const frequencyInfo = document.getElementById('frequency-info');
+        const frequencyDesc = document.getElementById('frequency-description');
+        
+        if (frequency !== 'once') {
+            repeatSection.style.display = 'block';
+            frequencyInfo.style.display = 'block';
+            
+            const descriptions = {
+                'daily': 'La tarea se repetirá todos los días hasta la fecha límite especificada.',
+                'weekly': 'La tarea se repetirá cada semana en el mismo día hasta la fecha límite.',
+                'monthly': 'La tarea se repetirá cada mes en la misma fecha hasta la fecha límite.'
+            };
+            
+            frequencyDesc.textContent = descriptions[frequency] || '';
+        } else {
+            repeatSection.style.display = 'none';
+            frequencyInfo.style.display = 'none';
+        }
+    });
+
+    // Validación del formulario
+    document.getElementById('taskForm').addEventListener('submit', function(e) {
+        const taskType = document.getElementById('id_task_type').value;
+        const pet = document.getElementById('id_pet').value;
+        const title = document.getElementById('id_title').value;
+        const description = document.getElementById('id_description').value;
+        
+        if (!taskType) {
+            e.preventDefault();
+            alert('Por favor selecciona un tipo de tarea');
+            return;
+        }
+        
+        if (!pet) {
+            e.preventDefault();
+            alert('Por favor selecciona una mascota');
+            return;
+        }
+        
+        if (!title.trim()) {
+            e.preventDefault();
+            alert('Por favor ingresa un título para la tarea');
+            return;
+        }
+        
+        if (!description.trim()) {
+            e.preventDefault();
+            alert('Por favor ingresa una descripción para la tarea');
+            return;
+        }
+    });
+});
+
+function loadTemplatesForType(taskTypeId) {
+    fetch(`/daily-care/api/templates/${taskTypeId}/`)
+        .then(response => response.json())
+        .then(data => {
+            const container = document.getElementById('templates-container');
+            container.innerHTML = '';
+            
+            if (data.templates.length > 0) {
+                data.templates.forEach(template => {
+                    const templateCard = document.createElement('div');
+                    templateCard.className = 'template-card p-3 mb-2';
+                    templateCard.dataset.templateId = template.id;
+                    templateCard.innerHTML = `
+                        <div class="d-flex align-items-start">
+                            <i class="bi bi-bookmark me-2 mt-1"></i>
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">${template.name}</h6>
+                                <p class="small mb-0 mt-1">${template.description}</p>
+                            </div>
+                        </div>
+                    `;
+                    
+                    templateCard.addEventListener('click', function() {
+                        document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+                        this.classList.add('selected');
+                        loadTemplateData(template.id);
+                    });
+                    
+                    container.appendChild(templateCard);
+                });
+            } else {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="bi bi-bookmark text-muted display-4"></i>
+                        <p class="mt-3 text-muted">No hay plantillas para este tipo</p>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => console.error('Error loading templates:', error));
+}
+
+function loadTemplateData(templateId) {
+    // Buscar la plantilla en los datos disponibles
+    const templates = {{ templates|safe }};
+    const template = templates.find(t => t.id == templateId);
+    
+    if (template) {
+        document.getElementById('id_title').value = template.name;
+        document.getElementById('id_description').value = template.description;
+        document.getElementById('id_instructions').value = template.instructions || '';
+        document.getElementById('id_frequency').value = template.default_frequency;
+        document.getElementById('id_estimated_duration').value = template.estimated_duration;
+        
+        // Trigger frequency change event
+        document.getElementById('id_frequency').dispatchEvent(new Event('change'));
+    }
+}
+</script>
+{% endblock %}
+

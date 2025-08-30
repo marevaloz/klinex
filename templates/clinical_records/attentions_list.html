@@ -1,0 +1,185 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Lista de Atenciones{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0">
+                        <i class="bi bi-clipboard-pulse"></i>
+                        Lista de Atenciones
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Gestión de todas las atenciones médicas registradas.
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'clinical_records:attention_create' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i>
+                        Nueva Atención
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Atenciones Registradas</h6>
+                </div>
+                <div class="card-body">
+                    <!-- Filtros de búsqueda -->
+                    <form method="get" class="mb-4">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <input type="text" name="search" class="form-control" placeholder="Buscar por mascota, veterinario..." value="{{ request.GET.search }}">
+                            </div>
+                            <div class="col-md-2">
+                                <select name="attention_type" class="form-select">
+                                    <option value="">Todos los Tipos</option>
+                                    <option value="scheduled" {% if request.GET.attention_type == 'scheduled' %}selected{% endif %}>Agendada</option>
+                                    <option value="walk_in" {% if request.GET.attention_type == 'walk_in' %}selected{% endif %}>Ambulatoria</option>
+                                    <option value="emergency" {% if request.GET.attention_type == 'emergency' %}selected{% endif %}>Urgencia</option>
+                                    <option value="hospitalization" {% if request.GET.attention_type == 'hospitalization' %}selected{% endif %}>Hospitalización</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                            </div>
+                            <div class="col-md-2">
+                                <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="bi bi-search"></i> Buscar
+                                </button>
+                                <a href="{% url 'clinical_records:attentions_list' %}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-x-circle"></i> Limpiar
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Tabla de atenciones -->
+                    {% if attentions %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Fecha/Hora</th>
+                                        <th>Mascota</th>
+                                        <th>Dueño</th>
+                                        <th>Tipo</th>
+                                        <th>Veterinario</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for attention in attentions %}
+                                        <tr>
+                                            <td>{{ attention.date_time|date:"d/m/Y H:i" }}</td>
+                                            <td>
+                                                <a href="{% url 'clients_pets:pet_detail' attention.pet.pk %}">
+                                                    {{ attention.pet.name }}
+                                                </a>
+                                                <br>
+                                                <small class="text-muted">{{ attention.pet.get_species_display }} - {{ attention.pet.breed|default:"N/A" }}</small>
+                                            </td>
+                                            <td>
+                                                {% with owner=attention.pet.get_primary_owner %}
+                                                    {% if owner %}
+                                                        <a href="{% url 'clients_pets:owner_detail' owner.pk %}">
+                                                            {{ owner.get_full_name }}
+                                                        </a>
+                                                    {% else %}
+                                                        <span class="text-muted">Sin dueño principal</span>
+                                                    {% endif %}
+                                                {% endwith %}
+                                            </td>
+                                            <td>
+                                                <span class="badge 
+                                                    {% if attention.attention_type == 'emergency' %}bg-danger
+                                                    {% elif attention.attention_type == 'hospitalization' %}bg-warning
+                                                    {% elif attention.attention_type == 'scheduled' %}bg-primary
+                                                    {% else %}bg-secondary
+                                                    {% endif %}">
+                                                    {{ attention.get_attention_type_display }}
+                                                </span>
+                                            </td>
+                                            <td>{{ attention.veterinarian.get_full_name }}</td>
+                                            <td>
+                                                {% if attention.is_completed %}
+                                                    <span class="badge bg-success">Completada</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning">En proceso</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <a href="{% url 'clinical_records:attention_detail' attention.pk %}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a href="{% url 'clinical_records:attention_update' attention.pk %}" class="btn btn-sm btn-outline-warning">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Paginación -->
+                        {% if is_paginated %}
+                            <nav aria-label="Paginación de atenciones">
+                                <ul class="pagination justify-content-center">
+                                    {% if page_obj.has_previous %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.previous_page_number }}">Anterior</a>
+                                        </li>
+                                    {% endif %}
+                                    
+                                    {% for num in page_obj.paginator.page_range %}
+                                        {% if page_obj.number == num %}
+                                            <li class="page-item active">
+                                                <span class="page-link">{{ num }}</span>
+                                            </li>
+                                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                            <li class="page-item">
+                                                <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ num }}">{{ num }}</a>
+                                            </li>
+                                        {% endif %}
+                                    {% endfor %}
+                                    
+                                    {% if page_obj.has_next %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?{% for key, value in request.GET.items %}{% if key != 'page' %}{{ key }}={{ value }}&{% endif %}{% endfor %}page={{ page_obj.next_page_number }}">Siguiente</a>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-clipboard-x text-muted" style="font-size: 3rem;"></i>
+                            <h5 class="text-muted mt-3">No hay atenciones registradas</h5>
+                            <p class="text-muted">Comienza registrando la primera atención médica.</p>
+                            <a href="{% url 'clinical_records:attention_create' %}" class="btn btn-primary">
+                                <i class="bi bi-plus-circle"></i>
+                                Registrar Primera Atención
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

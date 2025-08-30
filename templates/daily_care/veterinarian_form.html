@@ -1,0 +1,428 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ title }} - KlinexIA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .section-title {
+        color: #2c3e50;
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+    
+    .form-row {
+        margin-bottom: 1rem;
+    }
+    
+    .required-field label::after {
+        content: " *";
+        color: #dc3545;
+    }
+    
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+    }
+    
+    .btn-save {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(40, 167, 69, 0.3);
+    }
+    
+    .btn-cancel {
+        background: #6c757d;
+        border: none;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        border-radius: 8px;
+        color: white;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-cancel:hover {
+        background: #5a6268;
+        color: white;
+        text-decoration: none;
+        transform: translateY(-2px);
+    }
+    
+    .password-strength {
+        margin-top: 0.5rem;
+    }
+    
+    .strength-bar {
+        height: 4px;
+        border-radius: 2px;
+        background: #e9ecef;
+        overflow: hidden;
+    }
+    
+    .strength-fill {
+        height: 100%;
+        transition: all 0.3s ease;
+        width: 0%;
+    }
+    
+    .strength-weak { background: #dc3545; }
+    .strength-medium { background: #ffc107; }
+    .strength-strong { background: #28a745; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">{{ title }}</h1>
+            <p class="text-muted mb-0">
+                {% if is_edit %}
+                    Editar información del veterinario
+                {% else %}
+                    Agregar nuevo veterinario al sistema
+                {% endif %}
+            </p>
+        </div>
+        <div>
+            <a href="{% url 'daily_care:veterinarians_management' %}" class="btn btn-cancel">
+                <i class="bi bi-arrow-left me-2"></i>Volver
+            </a>
+        </div>
+    </div>
+
+    <form method="post" id="veterinarianForm">
+        {% csrf_token %}
+        
+        <!-- Información Personal -->
+        <div class="form-section">
+            <h5 class="section-title">
+                <i class="bi bi-person me-2"></i>Información Personal
+            </h5>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-row required-field">
+                        {{ form.first_name.label_tag }}
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}
+                            <div class="text-danger small">{{ form.first_name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-row required-field">
+                        {{ form.last_name.label_tag }}
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}
+                            <div class="text-danger small">{{ form.last_name.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-row required-field">
+                        {{ form.email.label_tag }}
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="text-danger small">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-row">
+                        {{ form.phone.label_tag }}
+                        {{ form.phone }}
+                        {% if form.phone.errors %}
+                            <div class="text-danger small">{{ form.phone.errors.0 }}</div>
+                        {% endif %}
+                        <div class="help-text">Formato: +56 9 1234 5678</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información Profesional -->
+        <div class="form-section">
+            <h5 class="section-title">
+                <i class="bi bi-briefcase me-2"></i>Información Profesional
+            </h5>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-row required-field">
+                        {{ form.role.label_tag }}
+                        {{ form.role }}
+                        {% if form.role.errors %}
+                            <div class="text-danger small">{{ form.role.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-row">
+                        {{ form.license_number.label_tag }}
+                        {{ form.license_number }}
+                        {% if form.license_number.errors %}
+                            <div class="text-danger small">{{ form.license_number.errors.0 }}</div>
+                        {% endif %}
+                        <div class="help-text">Requerido para veterinarios</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="form-row">
+                        {{ form.specialties.label_tag }}
+                        {{ form.specialties }}
+                        {% if form.specialties.errors %}
+                            <div class="text-danger small">{{ form.specialties.errors.0 }}</div>
+                        {% endif %}
+                        <div class="help-text">Especialidades separadas por comas (ej: Cirugía, Dermatología, Cardiología)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información Laboral -->
+        <div class="form-section">
+            <h5 class="section-title">
+                <i class="bi bi-calendar-check me-2"></i>Información Laboral
+            </h5>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-row">
+                        {{ form.hire_date.label_tag }}
+                        {{ form.hire_date }}
+                        {% if form.hire_date.errors %}
+                            <div class="text-danger small">{{ form.hire_date.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-row">
+                        {{ form.salary.label_tag }}
+                        {{ form.salary }}
+                        {% if form.salary.errors %}
+                            <div class="text-danger small">{{ form.salary.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-row">
+                        <div class="form-check mt-4">
+                            {{ form.is_active }}
+                            {{ form.is_active.label_tag }}
+                        </div>
+                        {% if form.is_active.errors %}
+                            <div class="text-danger small">{{ form.is_active.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Horario de Trabajo -->
+        <div class="form-section">
+            <h5 class="section-title">
+                <i class="bi bi-clock me-2"></i>Horario de Trabajo
+            </h5>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-row">
+                        {{ form.work_start_time.label_tag }}
+                        {{ form.work_start_time }}
+                        {% if form.work_start_time.errors %}
+                            <div class="text-danger small">{{ form.work_start_time.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-row">
+                        {{ form.work_end_time.label_tag }}
+                        {{ form.work_end_time }}
+                        {% if form.work_end_time.errors %}
+                            <div class="text-danger small">{{ form.work_end_time.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-row">
+                        {{ form.work_days.label_tag }}
+                        {{ form.work_days }}
+                        {% if form.work_days.errors %}
+                            <div class="text-danger small">{{ form.work_days.errors.0 }}</div>
+                        {% endif %}
+                        <div class="help-text">1,2,3,4,5 (Lunes a Viernes)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seguridad -->
+        {% if not is_edit %}
+        <div class="form-section">
+            <h5 class="section-title">
+                <i class="bi bi-shield-lock me-2"></i>Seguridad
+            </h5>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-row required-field">
+                        {{ form.password.label_tag }}
+                        {{ form.password }}
+                        {% if form.password.errors %}
+                            <div class="text-danger small">{{ form.password.errors.0 }}</div>
+                        {% endif %}
+                        <div class="password-strength">
+                            <div class="strength-bar">
+                                <div class="strength-fill" id="strengthFill"></div>
+                            </div>
+                            <small class="text-muted" id="strengthText">Mínimo 6 caracteres</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-row required-field">
+                        {{ form.confirm_password.label_tag }}
+                        {{ form.confirm_password }}
+                        {% if form.confirm_password.errors %}
+                            <div class="text-danger small">{{ form.confirm_password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Notas Adicionales -->
+        <div class="form-section">
+            <h5 class="section-title">
+                <i class="bi bi-journal-text me-2"></i>Notas Adicionales
+            </h5>
+            
+            <div class="form-row">
+                {{ form.notes.label_tag }}
+                {{ form.notes }}
+                {% if form.notes.errors %}
+                    <div class="text-danger small">{{ form.notes.errors.0 }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="form-section">
+            <div class="d-flex justify-content-end gap-3">
+                <a href="{% url 'daily_care:veterinarians_management' %}" class="btn btn-cancel">
+                    <i class="bi bi-x-circle me-2"></i>Cancelar
+                </a>
+                <button type="submit" class="btn btn-save text-white">
+                    <i class="bi bi-check-circle me-2"></i>
+                    {% if is_edit %}Actualizar{% else %}Crear{% endif %} Veterinario
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Validación de fortaleza de contraseña
+    const passwordField = document.getElementById('id_password');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthText = document.getElementById('strengthText');
+    
+    if (passwordField) {
+        passwordField.addEventListener('input', function() {
+            const password = this.value;
+            let strength = 0;
+            let text = '';
+            
+            if (password.length >= 6) strength += 25;
+            if (password.match(/[a-z]/)) strength += 25;
+            if (password.match(/[A-Z]/)) strength += 25;
+            if (password.match(/[0-9]/)) strength += 25;
+            
+            if (strength < 50) {
+                strengthFill.className = 'strength-fill strength-weak';
+                text = 'Débil';
+            } else if (strength < 75) {
+                strengthFill.className = 'strength-fill strength-medium';
+                text = 'Media';
+            } else {
+                strengthFill.className = 'strength-fill strength-strong';
+                text = 'Fuerte';
+            }
+            
+            strengthFill.style.width = strength + '%';
+            strengthText.textContent = text;
+        });
+    }
+    
+    // Validación del formulario
+    const form = document.getElementById('veterinarianForm');
+    form.addEventListener('submit', function(e) {
+        const requiredFields = form.querySelectorAll('[required]');
+        let isValid = true;
+        
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) {
+                isValid = false;
+                field.classList.add('is-invalid');
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+        
+        if (!isValid) {
+            e.preventDefault();
+            alert('Por favor, complete todos los campos requeridos.');
+        }
+    });
+    
+    // Formateo automático del teléfono
+    const phoneField = document.getElementById('id_phone');
+    if (phoneField) {
+        phoneField.addEventListener('input', function() {
+            let value = this.value.replace(/\D/g, '');
+            if (value.startsWith('56')) {
+                value = '+' + value;
+            } else if (value.startsWith('9') && value.length === 9) {
+                value = '+56 ' + value;
+            }
+            this.value = value;
+        });
+    }
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ client.full_name }} - KlinexIA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .phone-highlight {
+            background-color: #e3f2fd;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-left: 4px solid #2196f3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-8 mx-auto">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h3 class="mb-0">👤 {{ client.full_name }}</h3>
+                        <div class="btn-group">
+                            <a href="{% url 'client_edit' client.pk %}" class="btn btn-outline-primary btn-sm">
+                                ✏️ Editar
+                            </a>
+                            <a href="{% url 'client_list' %}" class="btn btn-outline-secondary btn-sm">
+                                📋 Lista
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Información Personal -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h5>📋 Información Personal</h5>
+                                <table class="table table-borderless">
+                                    <tr>
+                                        <td><strong>Nombres:</strong></td>
+                                        <td>{{ client.first_name }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Apellidos:</strong></td>
+                                        <td>{{ client.last_name }}</td>
+                                    </tr>
+                                    {% if client.rut %}
+                                    <tr>
+                                        <td><strong>RUT:</strong></td>
+                                        <td>{{ client.rut }}</td>
+                                    </tr>
+                                    {% endif %}
+                                    {% if client.email %}
+                                    <tr>
+                                        <td><strong>Email:</strong></td>
+                                        <td>{{ client.email }}</td>
+                                    </tr>
+                                    {% endif %}
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h5>📞 Información de Contacto</h5>
+                                <div class="phone-highlight mb-3">
+                                    <strong>Teléfono Principal:</strong><br>
+                                    <span class="fs-5 text-primary">{{ client.primary_phone }}</span>
+                                </div>
+                                {% if client.secondary_phone %}
+                                <div class="mb-3">
+                                    <strong>Teléfono Secundario:</strong><br>
+                                    <span class="text-muted">{{ client.secondary_phone }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Información de Dirección -->
+                        {% if client.address or client.city or client.region %}
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5>🏠 Dirección</h5>
+                                <table class="table table-borderless">
+                                    {% if client.address %}
+                                    <tr>
+                                        <td><strong>Dirección:</strong></td>
+                                        <td>{{ client.address }}</td>
+                                    </tr>
+                                    {% endif %}
+                                    {% if client.city %}
+                                    <tr>
+                                        <td><strong>Ciudad:</strong></td>
+                                        <td>{{ client.city }}</td>
+                                    </tr>
+                                    {% endif %}
+                                    {% if client.region %}
+                                    <tr>
+                                        <td><strong>Región:</strong></td>
+                                        <td>{{ client.region }}</td>
+                                    </tr>
+                                    {% endif %}
+                                </table>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Mascotas -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5>🐾 Mascotas ({{ pets.count }})</h5>
+                                    <a href="{% url 'pet_create' %}?owner={{ client.pk }}" class="btn btn-outline-success btn-sm">
+                                        ➕ Nueva Mascota
+                                    </a>
+                                </div>
+                                
+                                {% if pets %}
+                                    <div class="row">
+                                        {% for pet in pets %}
+                                            <div class="col-md-6 mb-3">
+                                                <div class="card border-success">
+                                                    <div class="card-body">
+                                                        <h6 class="card-title">{{ pet.name }}</h6>
+                                                        <p class="card-text">
+                                                            <small class="text-muted">
+                                                                {{ pet.get_species_display }} - {{ pet.breed|default:"Sin raza especificada" }}<br>
+                                                                {{ pet.get_gender_display }}
+                                                                {% if pet.age_in_years %}
+                                                                    - {{ pet.age_in_years }} año{{ pet.age_in_years|pluralize }}
+                                                                {% endif %}
+                                                            </small>
+                                                        </p>
+                                                        <a href="{% url 'pet_detail' pet.pk %}" class="btn btn-outline-primary btn-sm">Ver Detalle</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <div class="text-center py-4 bg-light rounded">
+                                        <p class="text-muted mb-2">No hay mascotas registradas para este cliente</p>
+                                        <a href="{% url 'pet_create' %}?owner={{ client.pk }}" class="btn btn-success btn-sm">
+                                            ➕ Registrar Primera Mascota
+                                        </a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Información de Registro -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <small class="text-muted">
+                                    <strong>Registrado:</strong> {{ client.created_at|date:"d/m/Y H:i" }}
+                                    {% if client.updated_at != client.created_at %}
+                                        | <strong>Actualizado:</strong> {{ client.updated_at|date:"d/m/Y H:i" }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

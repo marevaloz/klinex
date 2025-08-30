@@ -1,0 +1,468 @@
+{% extends "base/base.html" %}
+{% load daily_care_extras %}
+
+{% block title %}Ficha de Evolución - {{ patient.name }} - Imprimir{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        
+        body {
+            font-size: 10px;
+            line-height: 1.2;
+        }
+        
+        .print-container {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+    }
+    
+    @media screen {
+        .print-container {
+            max-width: 210mm;
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+    }
+    
+    .print-header {
+        text-align: center;
+        border-bottom: 2px solid #333;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+    }
+    
+    .print-header h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: bold;
+    }
+    
+    .print-header h2 {
+        margin: 5px 0 0 0;
+        font-size: 14px;
+        color: #666;
+    }
+    
+    .print-patient-info {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 15px;
+        border: 1px solid #333;
+        padding: 10px;
+    }
+    
+    .print-patient-cell {
+        border-right: 1px solid #ddd;
+        padding-right: 10px;
+    }
+    
+    .print-patient-cell:last-child {
+        border-right: none;
+    }
+    
+    .print-patient-label {
+        font-weight: bold;
+        margin-bottom: 2px;
+        font-size: 11px;
+    }
+    
+    .print-patient-value {
+        font-size: 10px;
+    }
+    
+    .print-evolution-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8px;
+        margin-bottom: 20px;
+    }
+    
+    .print-evolution-table th,
+    .print-evolution-table td {
+        border: 1px solid #333;
+        padding: 2px;
+        text-align: center;
+        vertical-align: middle;
+        height: 18px;
+    }
+    
+    .print-evolution-table th {
+        background-color: #f0f0f0;
+        font-weight: bold;
+        font-size: 7px;
+    }
+    
+    .print-category-header {
+        background-color: #e0e0e0;
+        font-weight: bold;
+        text-align: left;
+        padding-left: 5px;
+        font-size: 8px;
+    }
+    
+    .print-subcategory {
+        text-align: left;
+        padding-left: 10px;
+        font-size: 7px;
+        background-color: #f8f8f8;
+    }
+    
+    .print-hour-cell {
+        width: 3.5%;
+        font-size: 6px;
+    }
+    
+    .print-category-cell {
+        width: 15%;
+    }
+    
+    .print-event-cell {
+        font-size: 6px;
+        padding: 1px;
+    }
+    
+    .print-drug-event {
+        background-color: #e8f5e8;
+        margin: 1px 0;
+        padding: 1px;
+        border-radius: 2px;
+    }
+    
+    .print-parameter-event {
+        background-color: #f0e8ff;
+        margin: 1px 0;
+        padding: 1px;
+        border-radius: 2px;
+    }
+    
+    .print-note-event {
+        background-color: #fff8e1;
+        margin: 1px 0;
+        padding: 1px;
+        border-radius: 2px;
+    }
+    
+    .print-signatures {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 40px;
+        margin-top: 30px;
+    }
+    
+    .print-signature-cell {
+        text-align: center;
+        padding: 10px;
+    }
+    
+    .print-signature-line {
+        border-top: 1px solid #333;
+        margin-top: 40px;
+        padding-top: 5px;
+        font-size: 10px;
+    }
+    
+    .print-footer {
+        margin-top: 20px;
+        text-align: center;
+        font-size: 8px;
+        color: #666;
+        border-top: 1px solid #333;
+        padding-top: 10px;
+    }
+    
+    .print-controls {
+        text-align: center;
+        margin-bottom: 20px;
+        padding: 10px;
+        background-color: #f8f9fa;
+        border-radius: 5px;
+    }
+    
+    .btn-print {
+        background-color: #007bff;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        margin: 0 5px;
+    }
+    
+    .btn-print:hover {
+        background-color: #0056b3;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="print-controls no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ Imprimir</button>
+    <button class="btn-print" onclick="window.close()">❌ Cerrar</button>
+    <a href="{% url 'daily_care:evolution_sheet' attention.id %}" class="btn-print" style="text-decoration: none;">↩️ Volver a la Ficha</a>
+</div>
+
+<div class="print-container">
+    <div class="print-header">
+        <h1>FICHA DE EVOLUCIÓN INTRAHOSPITALARIA</h1>
+        <h2>{{ attention.clinic.name }}</h2>
+        <p>Fecha: {{ selected_date|date:"d/m/Y" }} | Generado: {{ generated_at|date:"d/m/Y H:i" }}</p>
+    </div>
+    
+    <div class="print-patient-info">
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Paciente:</div>
+            <div class="print-patient-value">{{ patient.name }}</div>
+        </div>
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Especie:</div>
+            <div class="print-patient-value">{{ patient.species }}</div>
+        </div>
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Raza:</div>
+            <div class="print-patient-value">{{ patient.breed|default:"No especificada" }}</div>
+        </div>
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Edad:</div>
+            <div class="print-patient-value">{{ patient.age|default:"No especificada" }}</div>
+        </div>
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Peso:</div>
+            <div class="print-patient-value">{{ patient.weight|default:"No registrado" }} kg</div>
+        </div>
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Tutor:</div>
+            <div class="print-patient-value">{{ patient.get_primary_owner.name|default:"No registrado" }}</div>
+        </div>
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Veterinario:</div>
+            <div class="print-patient-value">{{ attention.veterinarian.user.get_full_name }}</div>
+        </div>
+        <div class="print-patient-cell">
+            <div class="print-patient-label">Técnico:</div>
+            <div class="print-patient-value">{{ attention.technician.user.get_full_name }}</div>
+        </div>
+    </div>
+    
+    <table class="print-evolution-table">
+        <thead>
+            <tr>
+                <th class="print-category-cell">Categoría</th>
+                {% for hour in hours %}
+                <th class="print-hour-cell">{{ hour|stringformat:"02d" }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Fármacos/Procedimientos -->
+            <tr>
+                <td class="print-category-header">🔬 Fármacos/Procedimientos</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.drugs %}
+                    <div class="print-drug-event">{{ event.drug_name|truncatechars:6 }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">Dosis</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.drugs %}
+                    <div class="print-drug-event">{{ event.dose|default:"-" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">ML</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.drugs %}
+                    <div class="print-drug-event">{{ event.ml|default:"-" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">Vía</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.drugs %}
+                    <div class="print-drug-event">{{ event.route|default:"-" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">Ritmo</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.drugs %}
+                    <div class="print-drug-event">{{ event.rhythm|default:"-" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">Días</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.drugs %}
+                    <div class="print-drug-event">{{ event.days|default:"-" }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            
+            <!-- Parámetros -->
+            <tr>
+                <td class="print-category-header">📊 Parámetros</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.parameters %}
+                    <div class="print-parameter-event">{{ event.parameter_name|truncatechars:4 }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">FC (Frecuencia Cardíaca)</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.parameters %}
+                    {% if event.parameter_name == "FC" %}
+                    <div class="print-parameter-event">{{ event.parameter_value }}</div>
+                    {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">FR (Frecuencia Respiratoria)</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.parameters %}
+                    {% if event.parameter_name == "FR" %}
+                    <div class="print-parameter-event">{{ event.parameter_value }}</div>
+                    {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">PC (Peso Corporal)</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.parameters %}
+                    {% if event.parameter_name == "PC" %}
+                    <div class="print-parameter-event">{{ event.parameter_value }}</div>
+                    {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">PAS (Presión Arterial Sistólica)</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.parameters %}
+                    {% if event.parameter_name == "PAS" %}
+                    <div class="print-parameter-event">{{ event.parameter_value }}</div>
+                    {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">PAD (Presión Arterial Diastólica)</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.parameters %}
+                    {% if event.parameter_name == "PAD" %}
+                    <div class="print-parameter-event">{{ event.parameter_value }}</div>
+                    {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">Glasgow</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.parameters %}
+                    {% if event.parameter_name == "Glasgow" %}
+                    <div class="print-parameter-event">{{ event.parameter_value }}</div>
+                    {% endif %}
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            
+            <!-- Notas Importantes -->
+            <tr>
+                <td class="print-category-header">📝 Notas Importantes</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.notes %}
+                    <div class="print-note-event">{{ event.notes|truncatechars:8 }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+            <tr>
+                <td class="print-subcategory">Observaciones Clínicas</td>
+                {% for hour in hours %}
+                <td class="print-event-cell">
+                    {% for event in events_by_hour|lookup:hour.notes %}
+                    <div class="print-note-event">{{ event.notes|truncatechars:12 }}</div>
+                    {% endfor %}
+                </td>
+                {% endfor %}
+            </tr>
+        </tbody>
+    </table>
+    
+    <div class="print-signatures">
+        <div class="print-signature-cell">
+            <div class="print-signature-line">
+                <strong>Veterinario Responsable</strong><br>
+                {{ attention.veterinarian.user.get_full_name }}
+            </div>
+        </div>
+        <div class="print-signature-cell">
+            <div class="print-signature-line">
+                <strong>Técnico Responsable</strong><br>
+                {{ attention.technician.user.get_full_name }}
+            </div>
+        </div>
+    </div>
+    
+    <div class="print-footer">
+        <p>Ficha de Evolución Intrahospitalaria - {{ attention.clinic.name }}</p>
+        <p>Generado el {{ generated_at|date:"d/m/Y" }} a las {{ generated_at|date:"H:i" }} hrs</p>
+    </div>
+</div>
+
+<script>
+// Auto-abrir el diálogo de impresión cuando se carga la página
+window.addEventListener('load', function() {
+    // Pequeño delay para asegurar que el CSS se haya cargado
+    setTimeout(function() {
+        if (window.location.search.includes('auto_print=true')) {
+            window.print();
+        }
+    }, 500);
+});
+</script>
+{% endblock %}
+
